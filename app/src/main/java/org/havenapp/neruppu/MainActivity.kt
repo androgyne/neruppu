@@ -203,6 +203,7 @@ class MainActivity : ComponentActivity() {
         var soundThreshold by remember { mutableStateOf(prefs.getFloat("sound_threshold", 0.6f)) }
         var pushAlerts by remember { mutableStateOf(prefs.getBoolean("push_alerts", true)) }
         var savePhotos by remember { mutableStateOf(prefs.getBoolean("save_photos", true)) }
+        var saveVideos by remember { mutableStateOf(prefs.getBoolean("save_videos", true)) }
         var useFrontCamera by remember { mutableStateOf(prefs.getBoolean("use_front_camera", false)) }
         var storageLimitMb by remember {
             mutableStateOf(
@@ -383,42 +384,11 @@ class MainActivity : ComponentActivity() {
                                 savePhotos = it
                                 prefs.edit().putBoolean("save_photos", it).apply()
                             },
-                            autoDeleteEnabled = autoDeleteEnabled,
-                            onAutoDeleteToggle = { enabled ->
-                                autoDeleteEnabled = enabled
-                                prefs.edit().putBoolean(MediaStorageLimit.PREF_AUTO_DELETE, enabled).apply()
-                                if (enabled) {
-                                    activityScope.launch {
-                                        runCatching {
-                                            mediaStorageRepository.enforceStorageLimit(
-                                                MediaStorageLimit.bytesFor(storageLimitMb)
-                                            )
-                                        }
-                                        storageUsedBytes = runCatching {
-                                            mediaStorageRepository.getStorageUsageBytes()
-                                        }.getOrDefault(storageUsedBytes)
-                                    }
-                                }
-                            },
-                            storageLimitMb = storageLimitMb,
-                            onStorageLimitChange = { requested ->
-                                val sanitized = MediaStorageLimit.sanitize(requested)
-                                storageLimitMb = sanitized
-                                prefs.edit().putInt("media_storage_limit_mb", sanitized).apply()
-                                if (autoDeleteEnabled) {
-                                    activityScope.launch {
-                                        runCatching {
-                                            mediaStorageRepository.enforceStorageLimit(
-                                                MediaStorageLimit.bytesFor(sanitized)
-                                            )
-                                        }
-                                        storageUsedBytes = runCatching {
-                                            mediaStorageRepository.getStorageUsageBytes()
-                                        }.getOrDefault(storageUsedBytes)
-                                    }
-                                }
-                            },
-                            storageUsedBytes = storageUsedBytes
+                            saveVideos = saveVideos,
+                            onSaveVideosToggle = {
+                                saveVideos = it
+                                prefs.edit().putBoolean("save_videos", it).apply()
+                            }
                         )
                     }
                 }

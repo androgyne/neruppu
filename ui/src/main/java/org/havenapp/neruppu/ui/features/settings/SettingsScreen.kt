@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
@@ -114,6 +115,8 @@ fun SettingsScreen(
     onPushAlertsToggle: (Boolean) -> Unit,
     savePhotos: Boolean,
     onSavePhotosToggle: (Boolean) -> Unit,
+    saveVideos: Boolean = true,
+    onSaveVideosToggle: (Boolean) -> Unit = {},
     autoDeleteEnabled: Boolean = MediaStorageLimit.DEFAULT_AUTO_DELETE,
     onAutoDeleteToggle: (Boolean) -> Unit = {},
     storageLimitMb: Int = MediaStorageLimit.DEFAULT_MB,
@@ -273,6 +276,13 @@ fun SettingsScreen(
                         subLabel = "On motion trigger",
                         checked = savePhotos,
                         onCheckedChange = onSavePhotosToggle
+                    )
+                    SettingRow(
+                        icon = Icons.Default.Videocam,
+                        label = "Save videos",
+                        subLabel = "10 s clip with sound on motion",
+                        checked = saveVideos,
+                        onCheckedChange = onSaveVideosToggle
                     )
                 }
 
