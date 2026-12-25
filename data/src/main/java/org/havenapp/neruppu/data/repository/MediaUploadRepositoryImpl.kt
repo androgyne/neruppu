@@ -50,7 +50,9 @@ class MediaUploadRepositoryImpl @Inject constructor(
 ) : MediaUploadRepository {
 
     override suspend fun enqueueUpload(eventId: Long) {
-        MediaUploadWorker.enqueueUpload(context, eventId)
+        withContext(Dispatchers.IO) {
+            MediaUploadWorker.enqueueUpload(context, eventId)
+        }
         if (BuildConfig.DEBUG) {
             Log.d("MediaUploadRepository", "Enqueued upload for event $eventId")
         }

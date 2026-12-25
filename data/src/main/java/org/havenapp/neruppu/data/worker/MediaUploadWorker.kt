@@ -25,6 +25,7 @@ import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.CoroutineWorker
@@ -85,9 +86,23 @@ class MediaUploadWorker(
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
                 .build()
 
-            WorkManager.getInstance(context).enqueueUniqueWork(
+            val workManager = WorkManager.getInstance(context)
+            val policy = try {
+                val existing = workManager
+                    .getWorkInfosForUniqueWork(UNIQUE_WORK_NAME)
+                    .get()
+                    .firstOrNull { !it.state.isFinished }
+                when (existing?.state) {
+                    null -> ExistingWorkPolicy.KEEP
+                    WorkInfo.State.RUNNING -> ExistingWorkPolicy.APPEND_OR_REPLACE
+                    else -> ExistingWorkPolicy.REPLACE
+                }
+            } catch (_: Exception) {
+                ExistingWorkPolicy.KEEP
+            }
+            workManager.enqueueUniqueWork(
                 UNIQUE_WORK_NAME,
-                ExistingWorkPolicy.KEEP,
+                policy,
                 request
             )
         }
