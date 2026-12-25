@@ -71,7 +71,8 @@ class NtfyAlertTransport @Inject constructor(
                             attachmentResult.exceptionOrNull()
                         )
                     }
-                    apiClient.publishText(message).getOrThrow()
+                    val fallbackMessage = "$message\n\nAttachment upload failed - sent as text only"
+                    apiClient.publishText(fallbackMessage).getOrThrow()
                 }
             } else {
                 apiClient.publishText(message).getOrThrow()
