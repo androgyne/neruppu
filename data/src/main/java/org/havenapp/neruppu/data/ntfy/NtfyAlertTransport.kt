@@ -57,12 +57,22 @@ class NtfyAlertTransport @Inject constructor(
                 } else {
                     bytes
                 }
-                apiClient.publishAttachment(
+                val attachmentResult = apiClient.publishAttachment(
                     bytes = uploadBytes,
                     mimeType = payload.mediaFile.mimeType,
                     fileName = attachmentFileName(payload.mediaFile.mimeType),
                     message = message
-                ).getOrThrow()
+                )
+                if (attachmentResult.isFailure) {
+                    if (BuildConfig.DEBUG) {
+                        Log.w(
+                            "NtfyAlertTransport",
+                            "Attachment upload failed, falling back to text alert",
+                            attachmentResult.exceptionOrNull()
+                        )
+                    }
+                    apiClient.publishText(message).getOrThrow()
+                }
             } else {
                 apiClient.publishText(message).getOrThrow()
             }
