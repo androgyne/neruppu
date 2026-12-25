@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.PowerOff
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
@@ -126,6 +127,8 @@ fun SettingsScreen(
     cameraLensOptions: List<CameraLensOption> = emptyList(),
     cameraLensMode: String = CameraLensOption.MODE_AUTO,
     onCameraLensModeChange: (String) -> Unit = {},
+    saveVideos: Boolean = true,
+    onSaveVideosToggle: (Boolean) -> Unit = {},
     flashOnAlert: Boolean = false,
     onFlashOnAlertToggle: (Boolean) -> Unit = {},
     wifiEnabled: Boolean = true,
@@ -303,6 +306,13 @@ fun SettingsScreen(
                         subLabel = "On motion trigger",
                         checked = savePhotos,
                         onCheckedChange = onSavePhotosToggle
+                    )
+                    SettingRow(
+                        icon = Icons.Default.Videocam,
+                        label = "Save videos",
+                        subLabel = "10 s clip with sound on motion",
+                        checked = saveVideos,
+                        onCheckedChange = onSaveVideosToggle
                     )
                 }
 

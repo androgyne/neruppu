@@ -207,6 +207,7 @@ class MainActivity : ComponentActivity() {
             mutableStateOf(prefs.getString("camera_lens_mode", CameraLensOption.MODE_AUTO) ?: CameraLensOption.MODE_AUTO)
         }
         val cameraLensOptions = remember { cameraManager.availableLensOptions() }
+        var saveVideos by remember { mutableStateOf(prefs.getBoolean("save_videos", true)) }
         var flashOnAlert by remember { mutableStateOf(prefs.getBoolean("flash_on_alert", false)) }
         var accelerometerEnabled by remember { mutableStateOf(prefs.getBoolean("accelerometer_enabled", true)) }
         var wifiEnabled by remember { mutableStateOf(prefs.getBoolean("wifi_enabled", true)) }
@@ -375,6 +376,11 @@ class MainActivity : ComponentActivity() {
                             onCameraLensModeChange = {
                                 cameraLensMode = it
                                 prefs.edit().putString("camera_lens_mode", it).apply()
+                            },
+                            saveVideos = saveVideos,
+                            onSaveVideosToggle = {
+                                saveVideos = it
+                                prefs.edit().putBoolean("save_videos", it).apply()
                             },
                             flashOnAlert = flashOnAlert,
                             onFlashOnAlertToggle = {
