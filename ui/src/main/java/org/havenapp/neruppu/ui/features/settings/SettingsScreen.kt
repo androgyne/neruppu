@@ -129,6 +129,8 @@ fun SettingsScreen(
     onCameraLensModeChange: (String) -> Unit = {},
     saveVideos: Boolean = true,
     onSaveVideosToggle: (Boolean) -> Unit = {},
+    preRollEnabled: Boolean = false,
+    onPreRollToggle: (Boolean) -> Unit = {},
     flashOnAlert: Boolean = false,
     onFlashOnAlertToggle: (Boolean) -> Unit = {},
     wifiEnabled: Boolean = true,
@@ -310,7 +312,7 @@ fun SettingsScreen(
                     SettingRow(
                         icon = Icons.Default.Videocam,
                         label = "Save videos",
-                        subLabel = "10 s clip with sound on motion",
+                        subLabel = if (preRollEnabled) "10 s after trigger · pre-record adds 2 s before" else "10 s clip with sound on motion",
                         checked = saveVideos,
                         onCheckedChange = onSaveVideosToggle
                     )
@@ -386,8 +388,6 @@ fun SettingsScreen(
 
                 SectionTitle("Advanced options")
                 SettingsList {
-                SectionTitle("Advanced options")
-                SettingsList {
                     SettingValueRow(
                         icon = Icons.Default.CameraAlt,
                         label = "Rear camera field of view",
@@ -435,6 +435,13 @@ fun SettingsScreen(
                         subLabel = "3 flashes in 1 s on every alert",
                         checked = flashOnAlert,
                         onCheckedChange = onFlashOnAlertToggle
+                    )
+                    SettingRow(
+                        icon = Icons.Default.Videocam,
+                        label = "Video pre-record",
+                        subLabel = "Record 2s before event. Increase battery consumption",
+                        checked = preRollEnabled,
+                        onCheckedChange = onPreRollToggle
                     )
                 }
 

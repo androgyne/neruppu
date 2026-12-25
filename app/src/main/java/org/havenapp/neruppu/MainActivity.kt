@@ -208,6 +208,7 @@ class MainActivity : ComponentActivity() {
         }
         val cameraLensOptions = remember { cameraManager.availableLensOptions() }
         var saveVideos by remember { mutableStateOf(prefs.getBoolean("save_videos", true)) }
+        var preRollEnabled by remember { mutableStateOf(prefs.getBoolean("preroll_enabled", false)) }
         var flashOnAlert by remember { mutableStateOf(prefs.getBoolean("flash_on_alert", false)) }
         var accelerometerEnabled by remember { mutableStateOf(prefs.getBoolean("accelerometer_enabled", true)) }
         var wifiEnabled by remember { mutableStateOf(prefs.getBoolean("wifi_enabled", true)) }
@@ -381,6 +382,15 @@ class MainActivity : ComponentActivity() {
                             onSaveVideosToggle = {
                                 saveVideos = it
                                 prefs.edit().putBoolean("save_videos", it).apply()
+                            },
+                            preRollEnabled = preRollEnabled,
+                            onPreRollToggle = { enabled ->
+                                preRollEnabled = enabled
+                                prefs.edit().putBoolean("preroll_enabled", enabled).apply()
+                                if (enabled && !saveVideos) {
+                                    saveVideos = true
+                                    prefs.edit().putBoolean("save_videos", true).apply()
+                                }
                             },
                             flashOnAlert = flashOnAlert,
                             onFlashOnAlertToggle = {
