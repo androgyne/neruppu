@@ -22,6 +22,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.util.Size
@@ -707,7 +708,6 @@ class CameraManager(private val context: Context) {
                     backCameraSelector(resolvedBackLens)
                 }
 
-                try {
                 var bound = false
                 var lastBindError: Exception? = null
                 try {
@@ -748,8 +748,6 @@ class CameraManager(private val context: Context) {
                         }
                     }
                     if (!bound) throw lastBindError ?: firstBindError
-                }
-                    }
                 }
                 
                 isBound = true
