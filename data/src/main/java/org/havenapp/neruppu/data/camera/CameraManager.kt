@@ -57,6 +57,7 @@ class CameraManager(private val context: Context) {
     private var currentMotionAnalysisEnabled: Boolean? = null
     private var currentSensitivity: Int? = null
     private var cameraGeneration = 0L
+    private var camera: Camera? = null
     private val mutex = Mutex()
     private var cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
      
@@ -288,6 +289,18 @@ class CameraManager(private val context: Context) {
         }
     }
 
+    fun setTorch(enabled: Boolean): Boolean {
+        val boundCamera = camera ?: return false
+        return try {
+            if (!boundCamera.cameraInfo.hasFlashUnit()) return false
+            boundCamera.cameraControl.enableTorch(enabled)
+            true
+        } catch (e: Exception) {
+            Log.w("CameraManager", "Unable to toggle torch", e)
+            false
+        }
+    }
+
     fun bindCamera(
         lifecycleOwner: LifecycleOwner,
         useFrontCamera: Boolean,
@@ -384,7 +397,7 @@ class CameraManager(private val context: Context) {
                 }
 
                 try {
-                    cameraProvider.bindToLifecycle(
+                    camera = cameraProvider.bindToLifecycle(
                         lifecycleOwner,
                         cameraSelector,
                         *useCases.toTypedArray()
@@ -392,7 +405,7 @@ class CameraManager(private val context: Context) {
                 } catch (firstBindError: Exception) {
                     if (!useFrontCamera && cameraSelector != CameraSelector.DEFAULT_BACK_CAMERA) {
                         Log.w("CameraManager", "Selected lens bind failed, retrying default back camera", firstBindError)
-                        cameraProvider.bindToLifecycle(
+                        camera = cameraProvider.bindToLifecycle(
                             lifecycleOwner,
                             CameraSelector.DEFAULT_BACK_CAMERA,
                             *useCases.toTypedArray()
@@ -415,6 +428,7 @@ class CameraManager(private val context: Context) {
                 currentMotionAnalysisEnabled = null
                 currentSensitivity = null
                 currentLensMode = null
+                camera = null
             }
         }
     }
@@ -428,6 +442,8 @@ class CameraManager(private val context: Context) {
         currentMotionAnalysisEnabled = null
         currentSensitivity = null
         currentLensMode = null
+        setTorch(false)
+        camera = null
         getCameraProvider { cameraProvider ->
             if (generation != cameraGeneration) {
                 Log.d("CameraManager", "Ignoring stale camera unbind")
@@ -450,6 +466,8 @@ class CameraManager(private val context: Context) {
         currentMotionAnalysisEnabled = null
         currentSensitivity = null
         currentLensMode = null
+        setTorch(false)
+        camera = null
         if (!cameraExecutor.isShutdown) {
             cameraExecutor.shutdown()
         }
