@@ -51,6 +51,8 @@ class NtfyApiClient @Inject constructor(
         }
     }
 
+    private fun String.toHeaderValue(): String = replace(Regex("\\s+"), " ").trim()
+
     private suspend fun requireSuccess(response: HttpResponse, operation: String) {
         if (response.status.value !in 200..299) {
             val body = runCatching { response.bodyAsText() }.getOrDefault("")
@@ -61,8 +63,6 @@ class NtfyApiClient @Inject constructor(
             )
         }
     }
-
-    private fun String.toHeaderValue(): String = replace(Regex("\\s+"), " ").trim()
 
     suspend fun publishText(
         text: String,
