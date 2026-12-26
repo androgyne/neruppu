@@ -105,6 +105,8 @@ class CameraManager(private val context: Context) {
 
     var sensitivityPref = 15f
     private var onMotionDetectedCallback: ((Double) -> Unit)? = null
+    private var currentPreviewProvider: Preview.SurfaceProvider? = null
+    private var previewSurfaceProvider: Preview.SurfaceProvider? = null
 
     
 
@@ -157,9 +159,14 @@ class CameraManager(private val context: Context) {
     fun setLensPreference(mode: String) {
         lensMode = when (mode) {
             CameraLensOption.MODE_STANDARD,
-            CameraLensOption.MODE_ULTRAWIDE -> mode
+            CameraLensOption.MODE_ULTRAWIDE,
+            CameraLensOption.MODE_FRONT -> mode
             else -> CameraLensOption.MODE_AUTO
         }
+    }
+
+    fun setPreviewSurfaceProvider(provider: Preview.SurfaceProvider?) {
+        previewSurfaceProvider = provider
     }
 
     private data class BackLens(
@@ -258,15 +265,40 @@ class CameraManager(private val context: Context) {
         }
     }
 
+    private fun queryFrontLens(): BackLens? {
+        val systemCameraManager = context.getSystemService(Context.CAMERA_SERVICE) as? android.hardware.camera2.CameraManager
+            ?: return null
+        return try {
+            val frontId = systemCameraManager.cameraIdList.firstOrNull { id ->
+                runCatching {
+                    systemCameraManager.getCameraCharacteristics(id)
+                        .get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_FRONT
+                }.getOrDefault(false)
+            } ?: return null
+            val chars = systemCameraManager.getCameraCharacteristics(frontId)
+            val focal = focalLengthOf(chars) ?: return null
+            BackLens(
+                logicalId = frontId,
+                physicalId = null,
+                mode = CameraLensOption.MODE_FRONT,
+                focalLengthMm = focal,
+                fieldOfViewDegrees = fieldOfViewOf(chars, focal)
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to query front camera", e)
+            null
+        }
+    }
+
     fun availableLensOptions(): List<CameraLensOption> {
         val result = mutableListOf(
-            CameraLensOption(CameraLensOption.MODE_AUTO, "Auto (widest available)")
+            CameraLensOption(CameraLensOption.MODE_AUTO, "Rear — Auto (widest available)")
         )
         val lenses = queryBackLenses()
         for (lens in lenses) {
             val baseLabel = when (lens.mode) {
-                CameraLensOption.MODE_ULTRAWIDE -> "Ultra-wide"
-                else -> "Standard"
+                CameraLensOption.MODE_ULTRAWIDE -> "Rear — Ultra-wide"
+                else -> "Rear — Standard"
             }
             val detail = lens.fieldOfViewDegrees?.let { "~$it°" }
                 ?: String.format(Locale.US, "%.1f mm", lens.focalLengthMm)
@@ -279,8 +311,25 @@ class CameraManager(private val context: Context) {
                 )
             )
         }
-        if (result.size == 1) {
-            result.add(CameraLensOption(CameraLensOption.MODE_STANDARD, "Standard (default)"))
+        if (lenses.isEmpty()) {
+            result.add(
+                CameraLensOption(
+                    mode = CameraLensOption.MODE_STANDARD,
+                    label = "Rear — Standard (default)"
+                )
+            )
+        }
+        queryFrontLens()?.let { front ->
+            val detail = front.fieldOfViewDegrees?.let { "~$it°" }
+                ?: String.format(Locale.US, "%.1f mm", front.focalLengthMm)
+            result.add(
+                CameraLensOption(
+                    mode = CameraLensOption.MODE_FRONT,
+                    label = "Front — Selfie ($detail)",
+                    focalLengthMm = front.focalLengthMm,
+                    fieldOfViewDegrees = front.fieldOfViewDegrees
+                )
+            )
         }
         return result
     }
@@ -289,6 +338,7 @@ class CameraManager(private val context: Context) {
         val lenses = queryBackLenses()
         if (lenses.isEmpty()) return null
         val preferred = when (lensMode) {
+            CameraLensOption.MODE_FRONT -> return null
             CameraLensOption.MODE_ULTRAWIDE -> lenses.firstOrNull { it.mode == CameraLensOption.MODE_ULTRAWIDE }
             CameraLensOption.MODE_STANDARD -> lenses.firstOrNull { it.mode == CameraLensOption.MODE_STANDARD }
             else -> null
@@ -613,7 +663,8 @@ class CameraManager(private val context: Context) {
             currentLifecycleOwner == lifecycleOwner &&
             currentMotionAnalysisEnabled == enableMotionAnalysis &&
             currentSensitivity == sensitivity &&
-            currentLensMode == lensMode
+            currentLensMode == lensMode &&
+            currentPreviewProvider === previewSurfaceProvider
         ) {
             Log.d("CameraManager", "Camera already bound to service lifecycle. Keeping active.")
             return
@@ -640,7 +691,7 @@ class CameraManager(private val context: Context) {
                 motionAnalyzer = null
                 
                 val useCases = mutableListOf<androidx.camera.core.UseCase>()
-                val resolvedBackLens = if (useFrontCamera) null else resolveBackLens()
+                val resolvedBackLens = if (useFrontCamera || lensMode == CameraLensOption.MODE_FRONT) null else resolveBackLens()
                 val physicalCameraId = resolvedBackLens?.physicalId
                     ?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && it.isNotEmpty() && it != resolvedBackLens.logicalId }
 
@@ -673,6 +724,12 @@ class CameraManager(private val context: Context) {
                 imageCapture = imageCaptureBuilder.build()
                 useCases.add(imageCapture!!)
 
+                previewSurfaceProvider?.let { provider ->
+                    val preview = Preview.Builder().build()
+                    preview.setSurfaceProvider(provider)
+                    useCases.add(preview)
+                }
+
                 if (enableMotionAnalysis) {
                     motionAnalyzer = MotionAnalyzer(
                         onMotionDetected,
@@ -703,7 +760,7 @@ class CameraManager(private val context: Context) {
                 videoCapture = VideoCapture.withOutput(recorder)
                 useCases.add(videoCapture!!)
 
-                val cameraSelector = if (useFrontCamera) {
+                val cameraSelector = if (useFrontCamera || lensMode == CameraLensOption.MODE_FRONT) {
                     CameraSelector.DEFAULT_FRONT_CAMERA
                 } else {
                     backCameraSelector(resolvedBackLens)
@@ -757,6 +814,7 @@ class CameraManager(private val context: Context) {
                 currentMotionAnalysisEnabled = enableMotionAnalysis
                 currentSensitivity = sensitivity
                 currentLensMode = lensMode
+                currentPreviewProvider = previewSurfaceProvider
                 Log.d("CameraManager", "CAMERA SYSTEM INITIALIZED BY SERVICE: Bound to $lifecycleOwner")
                 maybeStartPreRoll()
             } catch (exc: Exception) {
@@ -781,6 +839,7 @@ class CameraManager(private val context: Context) {
         currentMotionAnalysisEnabled = null
         currentSensitivity = null
         currentLensMode = null
+        currentPreviewProvider = null
         setTorch(false)
         camera = null
         getCameraProvider { cameraProvider ->
@@ -794,6 +853,7 @@ class CameraManager(private val context: Context) {
             }
             activeRecording = null
             cameraProvider.unbindAll()
+            currentPreviewProvider = null
             imageCapture = null
             imageAnalysis?.clearAnalyzer()
             imageAnalysis = null
@@ -813,6 +873,7 @@ class CameraManager(private val context: Context) {
         currentMotionAnalysisEnabled = null
         currentSensitivity = null
         currentLensMode = null
+        currentPreviewProvider = null
         setTorch(false)
         camera = null
         try {

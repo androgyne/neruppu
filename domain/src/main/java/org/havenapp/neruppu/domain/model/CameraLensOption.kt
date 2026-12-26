@@ -27,5 +27,6 @@ data class CameraLensOption(
         const val MODE_AUTO = "auto"
         const val MODE_STANDARD = "standard"
         const val MODE_ULTRAWIDE = "ultra_wide"
+        const val MODE_FRONT = "front"
     }
 }

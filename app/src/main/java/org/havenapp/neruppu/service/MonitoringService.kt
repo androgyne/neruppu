@@ -39,6 +39,7 @@ import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
+import androidx.camera.core.Preview
 import org.havenapp.neruppu.BuildConfig
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -292,8 +293,10 @@ class MonitoringService : LifecycleService() {
         videoDurationSecondsPref = VideoDuration.sanitize(
             prefs.getInt("video_duration_seconds", VideoDuration.DEFAULT_SECONDS)
         )
-        useFrontCameraPref = prefs.getBoolean("use_front_camera", false)
-        lensModePref = prefs.getString("camera_lens_mode", CameraLensOption.MODE_AUTO) ?: CameraLensOption.MODE_AUTO
+        val legacyFront = prefs.getBoolean("use_front_camera", false)
+        lensModePref = prefs.getString("camera_lens_mode", null)
+            ?: if (legacyFront) CameraLensOption.MODE_FRONT else CameraLensOption.MODE_AUTO
+        useFrontCameraPref = lensModePref == CameraLensOption.MODE_FRONT
         cameraManager.setLensPreference(lensModePref)
         cooldownSecondsPref = prefs.getInt("alert_cooldown_seconds", 30)
             .coerceIn(COOLDOWN_MIN_SECONDS, COOLDOWN_MAX_SECONDS)
@@ -520,6 +523,19 @@ class MonitoringService : LifecycleService() {
             startMonitoring()
         } else {
             stopMonitoring()
+        }
+    }
+
+    fun setCameraPreviewProvider(provider: Preview.SurfaceProvider?) {
+        cameraManager.setPreviewSurfaceProvider(provider)
+        if (provider != null) {
+            _uiActive.value = true
+            startMonitoring()
+        } else if (_isMonitoring.value) {
+            startMonitoring()
+        } else {
+            _uiActive.value = false
+            startMonitoringIfNeeded()
         }
     }
 

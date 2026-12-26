@@ -87,6 +87,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,8 +105,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.camera.core.Preview as CameraPreview
+import androidx.camera.view.PreviewView
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.delay
 import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.model.CameraLensOption
 import org.havenapp.neruppu.domain.model.SensorCapabilities
@@ -182,6 +187,9 @@ fun SettingsScreen(
     storageLimitMb: Int = MediaStorageLimit.DEFAULT_MB,
     onStorageLimitChange: (Int) -> Unit = {},
     storageUsedBytes: Long = 0L,
+    cameraPreviewActive: Boolean = false,
+    onCameraPreviewToggle: () -> Unit = {},
+    onCameraPreviewProviderChanged: (CameraPreview.SurfaceProvider?) -> Unit = {},
     telegramViewModel: TelegramSettingsViewModel = hiltViewModel(),
     matrixViewModel: MatrixSettingsViewModel = hiltViewModel(),
     ntfyViewModel: NtfySettingsViewModel = hiltViewModel(),
@@ -205,9 +213,17 @@ fun SettingsScreen(
     var showChangePasswordDialog by remember { mutableStateOf(false) }
     var showRemovePasswordDialog by remember { mutableStateOf(false) }
     var showLensDialog by remember { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(cameraPreviewActive) {
+        if (cameraPreviewActive) {
+            delay(150)
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
 
     val availableLenses = cameraLensOptions.ifEmpty {
-        listOf(CameraLensOption(CameraLensOption.MODE_AUTO, "Auto (widest available)"))
+        listOf(CameraLensOption(CameraLensOption.MODE_AUTO, "Rear — Auto (widest available)"))
     }
     val currentLensLabel = availableLenses.firstOrNull { it.mode == cameraLensMode }?.label
         ?: availableLenses.first().label
@@ -303,7 +319,7 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(12.dp)
             ) {
                 SectionTitle("Sensors")
@@ -823,7 +839,7 @@ fun SettingsScreen(
                 SettingsList {
                     SettingValueRow(
                         icon = Icons.Default.CameraAlt,
-                        label = "Rear camera field of view",
+                        label = "Camera",
                         value = currentLensLabel,
                         onClick = { showLensDialog = true }
                     )
@@ -888,6 +904,37 @@ fun SettingsScreen(
                     intervalMinutes = heartbeatIntervalMinutes,
                     onIntervalChange = onHeartbeatIntervalChange
                 )
+
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onCameraPreviewToggle,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Neruppu.colors.orange),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Neruppu.colors.orange)
+                ) {
+                    Text(
+                        text = if (cameraPreviewActive) "Hide camera preview" else "Show camera preview",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (cameraPreviewActive) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    CameraPreviewBox(
+                        onProvider = onCameraPreviewProviderChanged,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(190.dp)
+                            .background(Neruppu.colors.surface, RoundedCornerShape(12.dp))
+                            .border(0.5.dp, Neruppu.colors.border, RoundedCornerShape(12.dp))
+                    )
+                    Text(
+                        text = "Live preview · $currentLensLabel",
+                        color = Neruppu.colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
             }
         }
     }
@@ -895,7 +942,7 @@ fun SettingsScreen(
     if (showLensDialog) {
         AlertDialog(
             onDismissRequest = { showLensDialog = false },
-            title = { Text("Rear camera field of view") },
+            title = { Text("Camera") },
             text = {
                 Column {
                     availableLenses.forEach { option ->
@@ -1253,6 +1300,29 @@ fun PasswordManagementDialog(
         },
         containerColor = Neruppu.colors.surfaceElevated,
         shape = RoundedCornerShape(16.dp)
+    )
+}
+
+@Composable
+private fun CameraPreviewBox(
+    onProvider: (CameraPreview.SurfaceProvider?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var previewView by remember { mutableStateOf<PreviewView?>(null) }
+    LaunchedEffect(previewView) {
+        onProvider(previewView?.surfaceProvider)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onProvider(null) }
+    }
+    AndroidView(
+        factory = { context ->
+            PreviewView(context).apply {
+                scaleType = PreviewView.ScaleType.FIT_CENTER
+            }.also { previewView = it }
+        },
+        update = { previewView = it },
+        modifier = modifier
     )
 }
 
