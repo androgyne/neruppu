@@ -673,7 +673,7 @@ fun IntegrationSettingRow(
             Text(label, color = TextPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             Text(
                 when {
-                    !isConfigured -> "Not configured"
+                    !isConfigured -> "Not configured · Tap to set up"
                     isActive -> "Active"
                     else -> "Configured · Inactive"
                 },
@@ -683,8 +683,9 @@ fun IntegrationSettingRow(
         }
         Switch(
             checked = isActive,
-            onCheckedChange = onActiveChange,
-            enabled = isConfigured,
+            onCheckedChange = { checked ->
+                if (isConfigured) onActiveChange(checked) else onClick()
+            },
             modifier = Modifier.scale(0.8f),
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
