@@ -268,14 +268,14 @@ fun SettingsScreen(
                     SettingRow(
                         icon = Icons.Default.Photo,
                         label = "Save photos",
-                        subLabel = "On motion trigger",
+                        subLabel = "On motion event",
                         checked = savePhotos,
                         onCheckedChange = onSavePhotosToggle
                     )
                     SettingRow(
                         icon = Icons.Default.Videocam,
                         label = "Save videos",
-                        subLabel = "Clip with sound on motion",
+                        subLabel = "Clip with sound on motion event",
                         checked = saveVideos,
                         onCheckedChange = onSaveVideosToggle
                     )
