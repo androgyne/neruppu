@@ -104,13 +104,13 @@ class MonitoringService : LifecycleService() {
     private val _audioLevel = MutableStateFlow(0f)
     val audioLevel: StateFlow<Float> = _audioLevel
 
-    private val _accelerometerLevel = MutableStateFlow(0f)
-    val accelerometerLevel: StateFlow<Float> = _accelerometerLevel
+    private val _accelerometerRatio = MutableStateFlow(0f)
+    val accelerometerRatio: StateFlow<Float> = _accelerometerRatio
 
-    private val _accelerometerStable = MutableStateFlow(true)
-    val accelerometerStable: StateFlow<Boolean> = _accelerometerStable
+    private val _accelerometerThresholdReached = MutableStateFlow(false)
+    val accelerometerThresholdReached: StateFlow<Boolean> = _accelerometerThresholdReached
 
-    private val accelerometerMotionTracker = AccelerometerMotionTracker()
+    private val accelerometerMotionTracker = AccelerometerMotionTracker(AccelerometerDriver.DEFAULT_EVENT_THRESHOLD)
     private var lastAccelerometerUiUpdate = 0L
 
     private val _lightLevel = MutableStateFlow(0f)
@@ -457,7 +457,7 @@ class MonitoringService : LifecycleService() {
                             serviceScope.launch {
                                 handleEvent(
                                     SensorType.ACCELEROMETER,
-                                    "Physical motion detected: Magnitude ${sample.magnitude}"
+                                    "Physical motion detected: Magnitude ${sample.movementMagnitude}"
                                 )
                             }
                         }
@@ -509,18 +509,20 @@ class MonitoringService : LifecycleService() {
     private fun applyAccelerometerSample(sample: AccelerometerSample) {
         val now = SystemClock.elapsedRealtime()
         val state = accelerometerMotionTracker.update(sample.movementMagnitude, now)
-        if (state.moving != !_accelerometerStable.value || now - lastAccelerometerUiUpdate >= ACCELEROMETER_UI_UPDATE_MS) {
+        if (state.thresholdReached != _accelerometerThresholdReached.value ||
+            now - lastAccelerometerUiUpdate >= ACCELEROMETER_UI_UPDATE_MS
+        ) {
             lastAccelerometerUiUpdate = now
-            _accelerometerLevel.value = state.level
-            _accelerometerStable.value = !state.moving
+            _accelerometerRatio.value = state.ratio
+            _accelerometerThresholdReached.value = state.thresholdReached
         }
     }
 
     private fun resetAccelerometerState() {
         accelerometerMotionTracker.reset()
         lastAccelerometerUiUpdate = 0L
-        _accelerometerLevel.value = 0f
-        _accelerometerStable.value = true
+        _accelerometerRatio.value = 0f
+        _accelerometerThresholdReached.value = false
     }
 
     private fun applyLightSample(sample: org.havenapp.neruppu.data.sensors.LightSample) {

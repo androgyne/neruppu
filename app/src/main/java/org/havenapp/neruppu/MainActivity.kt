@@ -199,8 +199,8 @@ class MainActivity : ComponentActivity() {
         val isMonitoring by (service?.isMonitoring ?: emptyBool).collectAsState()
         val motionLevel by (service?.motionLevel ?: emptyDouble).collectAsState()
         val audioLevel by (service?.audioLevel ?: emptyFloat).collectAsState()
-        val accelerometerLevel by (service?.accelerometerLevel ?: emptyFloat).collectAsState()
-        val accelerometerStable by (service?.accelerometerStable ?: emptyBool).collectAsState()
+        val accelerometerRatio by (service?.accelerometerRatio ?: emptyFloat).collectAsState()
+        val accelerometerThresholdReached by (service?.accelerometerThresholdReached ?: emptyBool).collectAsState()
         val lightLevel by (service?.lightLevel ?: emptyFloat).collectAsState()
         val lightDeltaLux by (service?.lightDeltaLux ?: emptyFloat).collectAsState()
         val lightThresholdLux by (service?.lightThresholdLux ?: emptyFloat).collectAsState()
@@ -282,8 +282,8 @@ class MainActivity : ComponentActivity() {
                                 motionLevel = motionLevel,
                                 audioLevel = audioLevel,
                                 lightLevel = lightLevel,
-                                accelerometerStable = accelerometerStable,
-                                accelerometerLevel = accelerometerLevel,
+                                accelerometerRatio = accelerometerRatio,
+                                accelerometerThresholdReached = accelerometerThresholdReached,
                                     onToggleMonitoring = {
                                         if (!isMonitoring) {
                                             val hasCamera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED

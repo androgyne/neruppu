@@ -25,59 +25,60 @@ import org.junit.Test
 class AccelerometerMotionTrackerTest {
 
     @Test
-    fun `TC-ACC-TRACK-01 stationary stays stable at zero level`() {
+    fun `TC-ACC-TRACK-01 stationary stays at zero ratio`() {
         val tracker = AccelerometerMotionTracker()
 
         val state = tracker.update(0f, 1_000L)
 
-        assertFalse(state.moving)
-        assertEquals(0f, state.level, 0.0001f)
+        assertFalse(state.thresholdReached)
+        assertEquals(0f, state.ratio, 0.0001f)
     }
 
     @Test
-    fun `TC-ACC-TRACK-02 movement raises level and reports moving`() {
+    fun `TC-ACC-TRACK-02 movement below threshold reports ratio without threshold reached`() {
         val tracker = AccelerometerMotionTracker()
 
-        val state = tracker.update(2f, 1_000L)
+        val state = tracker.update(1.5f, 1_000L)
 
-        assertTrue(state.moving)
-        assertTrue(state.level > 0.1f)
-        assertTrue(state.level < 1f)
+        assertFalse(state.thresholdReached)
+        assertEquals(0.5f, state.ratio, 0.0001f)
     }
 
     @Test
-    fun `TC-ACC-TRACK-03 small movement below threshold keeps stable`() {
+    fun `TC-ACC-TRACK-03 movement reaching threshold reports threshold reached at ratio one`() {
         val tracker = AccelerometerMotionTracker()
 
-        val state = tracker.update(0.5f, 1_000L)
+        val state = tracker.update(3f, 1_000L)
 
-        assertFalse(state.moving)
-        assertTrue(state.level > 0f)
+        assertTrue(state.thresholdReached)
+        assertEquals(1f, state.ratio, 0.0001f)
     }
 
     @Test
-    fun `TC-ACC-TRACK-04 moving is held for one second then returns stable and decays`() {
+    fun `TC-ACC-TRACK-04 threshold reached is held then decays and clears`() {
         val tracker = AccelerometerMotionTracker()
-        val moving = tracker.update(2f, 1_000L)
-        assertTrue(moving.moving)
+        val reached = tracker.update(4.5f, 1_000L)
+        assertTrue(reached.thresholdReached)
+        assertEquals(1.5f, reached.ratio, 0.0001f)
 
         val held = tracker.update(0f, 1_200L)
-        assertTrue(held.moving)
+        assertTrue(held.thresholdReached)
+        assertTrue(held.ratio < reached.ratio)
 
-        val stopped = tracker.update(0f, 2_100L)
-        assertFalse(stopped.moving)
-        assertTrue(stopped.level < moving.level)
+        val cleared = tracker.update(0f, 2_100L)
+        assertFalse(cleared.thresholdReached)
+        assertTrue(cleared.ratio < held.ratio)
     }
 
     @Test
-    fun `TC-ACC-TRACK-05 reset clears level and movement state`() {
+    fun `TC-ACC-TRACK-05 reset clears ratio and threshold state`() {
         val tracker = AccelerometerMotionTracker()
-        tracker.update(2f, 1_000L)
+        tracker.update(3f, 1_000L)
 
         tracker.reset()
         val state = tracker.update(0f, 1_100L)
 
-        assertEquals(0f, state.level, 0.0001f)
-        assertFalse(state.moving)
+        assertEquals(0f, state.ratio, 0.0001f)
+        assertFalse(state.thresholdReached)
     }
 }

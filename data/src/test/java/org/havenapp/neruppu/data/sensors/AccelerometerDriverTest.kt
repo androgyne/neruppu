@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -75,7 +76,7 @@ class AccelerometerDriverTest {
         val driver = AccelerometerDriver(context)
         
         val deferred = async(Dispatchers.Unconfined) {
-            driver.observeSamples(threshold = 12f).filter { it.triggered }.first()
+            driver.observeSamples().filter { it.triggered }.first()
         }
 
         // Create a real SensorEvent via reflection because it's a final class with no public constructor
@@ -139,6 +140,7 @@ class AccelerometerDriverTest {
         assertEquals(10.31f, result[1].magnitude, 0.001f)
         assertTrue(result[1].movementMagnitude > 0.2f)
         assertTrue(result[1].movementMagnitude < 1f)
+        assertFalse(result[1].triggered)
     }
 
     @Test

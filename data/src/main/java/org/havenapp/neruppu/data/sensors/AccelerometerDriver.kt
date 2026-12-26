@@ -26,6 +26,7 @@ import android.util.Log
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import org.havenapp.neruppu.domain.util.AccelerometerMotionTracker
 import kotlin.math.sqrt
 
 class AccelerometerDriver(context: Context) {
@@ -65,7 +66,7 @@ class AccelerometerDriver(context: Context) {
                 AccelerometerSample(
                     magnitude = magnitude,
                     movementMagnitude = movementMagnitude,
-                    triggered = magnitude > threshold
+                    triggered = movementMagnitude >= threshold
                 )
             )
         }
@@ -98,7 +99,7 @@ class AccelerometerDriver(context: Context) {
     }
 
     companion object {
-        const val DEFAULT_EVENT_THRESHOLD = 12f
+        const val DEFAULT_EVENT_THRESHOLD = AccelerometerMotionTracker.DEFAULT_THRESHOLD_MPS2
         const val LIVE_REPORT_LATENCY_US = 100_000
         private const val GRAVITY_FILTER = 0.85f
     }

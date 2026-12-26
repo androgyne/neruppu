@@ -63,8 +63,8 @@ fun DashboardScreen(
     motionLevel: Double,
     audioLevel: Float,
     lightLevel: Float,
-    accelerometerStable: Boolean,
-    accelerometerLevel: Float = 0f,
+    accelerometerRatio: Float = 0f,
+    accelerometerThresholdReached: Boolean = false,
     onToggleMonitoring: () -> Unit,
     sessionStartTime: Long = 0L,
     lastGuardedTime: Long = 0L,
@@ -139,8 +139,8 @@ fun DashboardScreen(
                             motionLevel = motionLevel,
                             audioLevel = audioLevel,
                             lightLevel = lightLevel,
-                            accelerometerStable = accelerometerStable,
-                            accelerometerLevel = accelerometerLevel,
+                            accelerometerRatio = accelerometerRatio,
+                            accelerometerThresholdReached = accelerometerThresholdReached,
                             motionThresholdPercent = motionThresholdPercent,
                             audioThresholdRms = audioThresholdRms,
                             capabilities = capabilities,
@@ -321,8 +321,8 @@ fun SensorGrid(
     motionLevel: Double,
     audioLevel: Float,
     lightLevel: Float,
-    accelerometerStable: Boolean,
-    accelerometerLevel: Float = 0f,
+    accelerometerRatio: Float = 0f,
+    accelerometerThresholdReached: Boolean = false,
     motionThresholdPercent: Float = 15f,
     audioThresholdRms: Float = 200f,
     capabilities: SensorCapabilities = SensorCapabilities(),
@@ -377,9 +377,10 @@ fun SensorGrid(
                 SensorCardModel(
                     icon = Icons.Default.OpenWith,
                     name = "Accelerometer",
-                    value = if (accelerometerStable) "Stable" else "Moving",
-                    progress = accelerometerLevel.coerceIn(0f, 1f),
-                    color = NeruppuGreen
+                    value = if (accelerometerThresholdReached) "Threshold reached" else thresholdValueText(accelerometerRatio),
+                    progress = (accelerometerRatio / 2f).coerceIn(0f, 1f),
+                    color = NeruppuGreen,
+                    thresholdFraction = 0.5f
                 )
             )
         }
@@ -428,7 +429,8 @@ fun DashboardIdlePreview() {
             motionLevel = 0.0,
             audioLevel = 0f,
             lightLevel = 300f,
-            accelerometerStable = true,
+            accelerometerRatio = 0f,
+            accelerometerThresholdReached = false,
             onToggleMonitoring = {}
         )
     }
@@ -443,7 +445,8 @@ fun DashboardGuardingPreview() {
             motionLevel = 18.0,
             audioLevel = 42f,
             lightLevel = 310f,
-            accelerometerStable = true,
+            accelerometerRatio = 1.3f,
+            accelerometerThresholdReached = true,
             onToggleMonitoring = {}
         )
     }
