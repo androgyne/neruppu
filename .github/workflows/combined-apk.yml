@@ -1,4 +1,4 @@
-name: Build Combined Debug APK
+name: Build Combined Release APK
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build-combined-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     permissions:
       contents: write
 
@@ -63,22 +63,46 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Build debug APK
+      - name: Build release APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --console=plain
+          ./gradlew :app:assembleRelease --console=plain
 
-      - name: Prepare APK and release notes
+      - name: Sign release APK
+        env:
+          COMBINED_KEYSTORE_BASE64: ${{ secrets.COMBINED_KEYSTORE_BASE64 }}
+          COMBINED_KEYSTORE_PASSWORD: ${{ secrets.COMBINED_KEYSTORE_PASSWORD }}
+          COMBINED_KEY_ALIAS: ${{ secrets.COMBINED_KEY_ALIAS }}
+          COMBINED_KEY_PASSWORD: ${{ secrets.COMBINED_KEY_PASSWORD }}
+        run: |
+          test -n "$COMBINED_KEYSTORE_BASE64"
+          echo "$COMBINED_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/combined.keystore"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BUILD_TOOLS="$SDK_ROOT/build-tools/$(ls "$SDK_ROOT/build-tools" | sort -V | tail -n1)"
+          "$BUILD_TOOLS/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks "$RUNNER_TEMP/combined.keystore" \
+            --ks-key-alias "$COMBINED_KEY_ALIAS" \
+            --ks-pass "pass:$COMBINED_KEYSTORE_PASSWORD" \
+            --key-pass "pass:$COMBINED_KEY_PASSWORD" \
+            --out neruppu-all-prs-release.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose neruppu-all-prs-release.apk
+          if "$BUILD_TOOLS/aapt" dump badging neruppu-all-prs-release.apk | grep -q "application-debuggable"; then
+            echo "Release APK must not be debuggable" >&2
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/combined.keystore"
+
+      - name: Prepare release notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk neruppu-all-prs-debug.apk
           cat > combined-release-notes.md <<EOF
-          Combined **debug** APK built automatically from \`integration/all-prs\` and the currently open pull requests.
+          Combined **release** APK built automatically from \`integration/all-prs\` and the currently open pull requests.
 
           - Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
           - Commit: \`$(git rev-parse --short HEAD)\`
-          - Download: https://github.com/${GITHUB_REPOSITORY}/releases/download/combined-apk/neruppu-all-prs-debug.apk
+          - Download: https://github.com/${GITHUB_REPOSITORY}/releases/download/combined-apk/neruppu-all-prs-release.apk
 
           ## Open PRs
           EOF
@@ -90,8 +114,8 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: neruppu-all-prs-debug
-          path: neruppu-all-prs-debug.apk
+          name: neruppu-all-prs-release
+          path: neruppu-all-prs-release.apk
           retention-days: 14
           if-no-files-found: error
 
@@ -100,12 +124,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view combined-apk --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit combined-apk --repo "$GITHUB_REPOSITORY" --notes-file combined-release-notes.md
+            gh release edit combined-apk --repo "$GITHUB_REPOSITORY" \
+              --title "Combined release APK (all PRs)" \
+              --notes-file combined-release-notes.md
+            gh release delete-asset combined-apk neruppu-all-prs-debug.apk --repo "$GITHUB_REPOSITORY" --yes || true
           else
             gh release create combined-apk --repo "$GITHUB_REPOSITORY" \
               --target integration/all-prs \
-              --title "Combined debug APK (all PRs)" \
+              --title "Combined release APK (all PRs)" \
               --notes-file combined-release-notes.md \
               --prerelease
           fi
-          gh release upload combined-apk neruppu-all-prs-debug.apk --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload combined-apk neruppu-all-prs-release.apk --repo "$GITHUB_REPOSITORY" --clobber
