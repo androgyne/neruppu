@@ -102,7 +102,7 @@ fun DashboardScreen(
 
             Column(
                 modifier = Modifier
-                    .padding(12.dp)
+                    .padding(horizontal = 12.dp, vertical = if (isMonitoring) 6.dp else 12.dp)
                     .weight(1f)
             ) {
                 if (isMonitoring) {
@@ -116,7 +116,7 @@ fun DashboardScreen(
                             color = TextSecondary,
                             style = MaterialTheme.typography.labelMedium,
                             letterSpacing = 1.2.sp,
-                            modifier = Modifier.padding(bottom = 12.dp)
+                            modifier = Modifier.padding(bottom = 8.dp)
                         )
                         
                         val audioChartMax = maxOf(AUDIO_MAX_RMS, audioThresholdRms * 1.2f)
@@ -124,7 +124,7 @@ fun DashboardScreen(
                             PixelPerfectDashboard(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(if (showAccelerometer) 160.dp else 120.dp)
+                                    .height(if (showAccelerometer) 140.dp else 112.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp)),
                                 motionLevel = motionLevel.toFloat(),
@@ -142,7 +142,7 @@ fun DashboardScreen(
                             )
                         }
                         
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         SensorGrid(
                             motionLevel = motionLevel,
@@ -189,7 +189,7 @@ fun DashboardTopbar() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -233,6 +233,11 @@ fun ShieldHero(isMonitoring: Boolean, sessionStartTime: Long, lastGuardedTime: L
         label = "pulseAlpha"
     )
 
+    val compact = isMonitoring
+    val pulseSize = if (compact) 76.dp else 108.dp
+    val shieldSize = if (compact) 56.dp else 80.dp
+    val shieldIconSize = if (compact) 28.dp else 40.dp
+
     val currentTime = System.currentTimeMillis()
     val timeText = when {
         isMonitoring && sessionStartTime > 0 -> {
@@ -254,7 +259,7 @@ fun ShieldHero(isMonitoring: Boolean, sessionStartTime: Long, lastGuardedTime: L
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 20.dp, bottom = 14.dp),
+            .padding(top = if (compact) 8.dp else 20.dp, bottom = if (compact) 8.dp else 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -262,7 +267,7 @@ fun ShieldHero(isMonitoring: Boolean, sessionStartTime: Long, lastGuardedTime: L
             if (isMonitoring) {
                 Box(
                     modifier = Modifier
-                        .size(108.dp)
+                        .size(pulseSize)
                         .border(1.dp, NeruppuOrange.copy(alpha = 0.18f * pulseAlpha), CircleShape)
                 )
             }
@@ -270,7 +275,7 @@ fun ShieldHero(isMonitoring: Boolean, sessionStartTime: Long, lastGuardedTime: L
             // Shield Ring
             Box(
                 modifier = Modifier
-                    .size(80.dp)
+                    .size(shieldSize)
                     .border(3.dp, if (isMonitoring) NeruppuOrange else IdleBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -278,24 +283,24 @@ fun ShieldHero(isMonitoring: Boolean, sessionStartTime: Long, lastGuardedTime: L
                     painter = painterResource(id = R.drawable.neruppu_brand_logo),
                     contentDescription = null,
                     tint = if (isMonitoring) NeruppuOrange else IdleIcon,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(shieldIconSize)
                 )
             }
         }
         
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(if (compact) 6.dp else 12.dp))
         Text(stringResource(R.string.dashboard_device_is), color = TextTertiary, style = MaterialTheme.typography.bodyMedium)
         Text(
             if (isMonitoring) stringResource(R.string.dashboard_guarding) else stringResource(R.string.dashboard_idle),
             color = if (isMonitoring) BackgroundPrimary else TextSecondary,
-            style = MaterialTheme.typography.titleLarge,
+            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Medium
         )
         Text(
             timeText,
             color = TextSecondary,
             style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier.padding(bottom = if (compact) 8.dp else 16.dp)
         )
 
         Row(
@@ -309,7 +314,7 @@ fun ShieldHero(isMonitoring: Boolean, sessionStartTime: Long, lastGuardedTime: L
                     if (isMonitoring) NeruppuGreen.copy(alpha = 0.3f) else BorderTertiary,
                     CircleShape
                 )
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
