@@ -446,10 +446,7 @@ class MonitoringService : LifecycleService() {
                 val lightFlow = lightSensorDriver.observeLightSamples { lightSensitivityPercent }
                     .buffer()
                     .onEach { sample ->
-                        _lightLevel.value = sample.lux
-                        _lightDeltaLux.value = sample.deltaLux
-                        lightReferenceLux = sample.referenceLux
-                        _lightThresholdLux.value = sample.thresholdLux
+                        applyLightSample(sample)
                         if (sample.triggered) {
                             Log.v("MonitoringService", "Light event received")
                             serviceScope.launch {
@@ -478,12 +475,7 @@ class MonitoringService : LifecycleService() {
                 launch {
                     lightSensorDriver.observeLightSamples { lightSensitivityPercent }
                         .conflate()
-                        .collect { sample ->
-                            _lightLevel.value = sample.lux
-                            _lightDeltaLux.value = sample.deltaLux
-                            lightReferenceLux = sample.referenceLux
-                            _lightThresholdLux.value = sample.thresholdLux
-                        }
+                        .collect { sample -> applyLightSample(sample) }
                 }
                 launch {
                     microphoneDriver.observeNoise()
@@ -491,6 +483,22 @@ class MonitoringService : LifecycleService() {
                         .collect { _audioLevel.value = it.toFloat() }
                 }
             }
+        }
+    }
+
+    private fun applyLightSample(sample: org.havenapp.neruppu.data.sensors.LightSample) {
+        _lightLevel.value = sample.lux
+        if (sample.triggered) {
+            lightReferenceLux = sample.lux
+            _lightDeltaLux.value = 0f
+            _lightThresholdLux.value = SensorSensitivity.lightChangeThreshold(
+                sample.lux,
+                lightSensitivityPercent
+            )
+        } else {
+            lightReferenceLux = sample.referenceLux
+            _lightDeltaLux.value = sample.deltaLux
+            _lightThresholdLux.value = sample.thresholdLux
         }
     }
 
