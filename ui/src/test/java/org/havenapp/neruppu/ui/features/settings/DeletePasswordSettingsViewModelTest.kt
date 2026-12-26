@@ -59,7 +59,7 @@ class DeletePasswordSettingsViewModelTest {
     fun `TC-SET-01 setup password success updates state`() = runTest(testDispatcher) {
         every { deletePasswordRepository.setPassword(any()) } returns Unit
 
-        viewModel.setPassword("new", "new") {}
+        viewModel.setPassword("new") {}
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.hasPassword)
@@ -69,11 +69,11 @@ class DeletePasswordSettingsViewModelTest {
 
     @Test
     fun `TC-SET-02 setup password error updates message`() = runTest(testDispatcher) {
-        viewModel.setPassword("new", "different") {}
+        viewModel.setPassword(" ") {}
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.hasPassword)
-        assertTrue(viewModel.uiState.value.errorMessage?.contains("Passwords do not match") == true)
+        assertTrue(viewModel.uiState.value.errorMessage?.contains("Password cannot be empty") == true)
     }
 
     @Test
@@ -83,7 +83,7 @@ class DeletePasswordSettingsViewModelTest {
         every { deletePasswordRepository.setPassword(any()) } returns Unit
 
         viewModel = DeletePasswordSettingsViewModel(deletePasswordRepository)
-        viewModel.changePassword("old", "new", "new") {}
+        viewModel.changePassword("old", "new") {}
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.hasPassword)

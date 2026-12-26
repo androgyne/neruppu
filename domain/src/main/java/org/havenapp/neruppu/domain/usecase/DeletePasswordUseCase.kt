@@ -28,8 +28,8 @@ class DeletePasswordUseCase @Inject constructor(
         deletePasswordRepository.hasPassword()
     }.getOrDefault(false)
 
-    fun setPassword(newPassword: String, confirmPassword: String): DeletePasswordResult {
-        val validationError = validateNewPassword(newPassword, confirmPassword)
+    fun setPassword(newPassword: String): DeletePasswordResult {
+        val validationError = validateNewPassword(newPassword)
         if (validationError != null) return DeletePasswordResult.Error(validationError)
 
         return runCatching {
@@ -42,8 +42,7 @@ class DeletePasswordUseCase @Inject constructor(
 
     fun changePassword(
         currentPassword: String,
-        newPassword: String,
-        confirmPassword: String
+        newPassword: String
     ): DeletePasswordResult {
         if (!hasPassword()) {
             return DeletePasswordResult.Error("Delete password is not configured.")
@@ -52,7 +51,7 @@ class DeletePasswordUseCase @Inject constructor(
             return DeletePasswordResult.Error("Current password is incorrect.")
         }
 
-        val validationError = validateNewPassword(newPassword, confirmPassword)
+        val validationError = validateNewPassword(newPassword)
         if (validationError != null) return DeletePasswordResult.Error(validationError)
 
         return runCatching {
@@ -83,14 +82,12 @@ class DeletePasswordUseCase @Inject constructor(
         deletePasswordRepository.verifyPassword(password)
     }.getOrDefault(false)
 
-    private fun validateNewPassword(newPassword: String, confirmPassword: String): String? {
-        if (newPassword.isBlank()) {
-            return "Password cannot be empty."
+    private fun validateNewPassword(newPassword: String): String? {
+        return if (newPassword.isBlank()) {
+            "Password cannot be empty."
+        } else {
+            null
         }
-        if (newPassword != confirmPassword) {
-            return "Passwords do not match."
-        }
-        return null
     }
 }
 
