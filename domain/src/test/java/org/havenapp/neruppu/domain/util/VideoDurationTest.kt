@@ -43,9 +43,9 @@ class VideoDurationTest {
     @Test
     fun `TC-VID-04 labels and estimated file sizes`() {
         assertEquals("5 s", VideoDuration.label(5))
-        assertEquals("~1.4 MB", VideoDuration.estimatedSizeLabel(5))
-        assertEquals("~2.7 MB", VideoDuration.estimatedSizeLabel(10))
-        assertEquals("~5.4 MB", VideoDuration.estimatedSizeLabel(20))
-        assertEquals("~8.1 MB", VideoDuration.estimatedSizeLabel(30))
+        assertEquals("~1.0 MB", VideoDuration.estimatedSizeLabel(5))
+        assertEquals("~2.0 MB", VideoDuration.estimatedSizeLabel(10))
+        assertEquals("~4.1 MB", VideoDuration.estimatedSizeLabel(20))
+        assertEquals("~6.1 MB", VideoDuration.estimatedSizeLabel(30))
     }
 }

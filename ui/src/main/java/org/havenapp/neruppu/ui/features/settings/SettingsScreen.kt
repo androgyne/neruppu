@@ -326,24 +326,17 @@ fun SettingsScreen(
                                     border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, BorderTertiary),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Text(
-                                            text = VideoDuration.label(seconds),
-                                            color = if (selected) Color.White else TextPrimary,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            text = VideoDuration.estimatedSizeLabel(seconds),
-                                            color = if (selected) Color.White.copy(alpha = 0.85f) else TextSecondary,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1
-                                        )
-                                    }
+                                    Text(
+                                        text = VideoDuration.label(seconds),
+                                        color = if (selected) Color.White else TextPrimary,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        maxLines = 1,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 8.dp)
+                                    )
                                 }
                             }
                         }
