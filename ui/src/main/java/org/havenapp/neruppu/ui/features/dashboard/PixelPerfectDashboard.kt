@@ -20,13 +20,18 @@ package org.havenapp.neruppu.ui.features.dashboard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 import androidx.compose.ui.tooling.preview.Preview
 import org.havenapp.neruppu.core.ui.theme.NeruppuTheme
@@ -83,129 +88,170 @@ fun PixelPerfectDashboard(
         if (accelerometerHistory.size > historySize) accelerometerHistory.removeAt(0)
     }
 
-    Canvas(modifier = modifier.background(backgroundColor)) {
-        val width = size.width
-        val height = size.height
-        val barWidth = width / historySize
-        val visibleSections = listOf(showMotion, showAudio, showLight, showAccelerometer).count { it }.coerceAtLeast(1)
-        val sectionHeight = height / visibleSections
+    val bands = listOfNotNull(
+        "Motion".takeIf { showMotion }?.let { SensorBand(it, NeruppuOrange) },
+        "Sound".takeIf { showAudio }?.let { SensorBand(it, NeruppuBlue) },
+        "Luminosity".takeIf { showLight }?.let { SensorBand(it, NeruppuAmber) },
+        "Accelerometer".takeIf { showAccelerometer }?.let { SensorBand(it, NeruppuGreen) }
+    )
 
-        // Colors
-        val motionColor = ChartYellow
-        val audioColor = ChartBlue
-        val lightColor = ChartGreen
-        val accelerometerColor = ChartPurple
-        val thresholdColor = Color.White.copy(alpha = 0.85f)
-        val thresholdDash = PathEffect.dashPathEffect(floatArrayOf(6f, 4f), 0f)
-        var sectionIndex = 0
+    Box(modifier = modifier.background(backgroundColor)) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val width = size.width
+            val height = size.height
+            val barWidth = width / historySize
+            val visibleSections = bands.size.coerceAtLeast(1)
+            val sectionHeight = height / visibleSections
 
-        if (showMotion) {
-            val top = sectionIndex * sectionHeight
-            val bottom = top + sectionHeight
-            motionHistory.forEachIndexed { index, value ->
-                val x = index * barWidth
-                val h = value.coerceIn(0f, 1f) * sectionHeight
-                drawRect(
-                    color = motionColor.copy(alpha = 0.8f),
-                    topLeft = Offset(x, bottom - h),
-                    size = Size(barWidth, h)
-                )
+            // Colors match the sensor card icons
+            val motionColor = NeruppuOrange
+            val audioColor = NeruppuBlue
+            val lightColor = NeruppuAmber
+            val accelerometerColor = NeruppuGreen
+            val thresholdColor = Color.White.copy(alpha = 0.85f)
+            val thresholdDash = PathEffect.dashPathEffect(floatArrayOf(6f, 4f), 0f)
+            var sectionIndex = 0
+
+            if (showMotion) {
+                val top = sectionIndex * sectionHeight
+                val bottom = top + sectionHeight
+                motionHistory.forEachIndexed { index, value ->
+                    val x = index * barWidth
+                    val h = value.coerceIn(0f, 1f) * sectionHeight
+                    drawRect(
+                        color = motionColor.copy(alpha = 0.9f),
+                        topLeft = Offset(x, bottom - h),
+                        size = Size(barWidth, h)
+                    )
+                }
+                motionThresholdFraction?.let { fraction ->
+                    val y = bottom - fraction.coerceIn(0f, 1f) * sectionHeight
+                    drawLine(
+                        color = thresholdColor,
+                        start = Offset(0f, y),
+                        end = Offset(width, y),
+                        strokeWidth = 1.5f,
+                        pathEffect = thresholdDash
+                    )
+                }
+                sectionIndex++
             }
-            motionThresholdFraction?.let { fraction ->
-                val y = bottom - fraction.coerceIn(0f, 1f) * sectionHeight
-                drawLine(
-                    color = thresholdColor,
-                    start = Offset(0f, y),
-                    end = Offset(width, y),
-                    strokeWidth = 1.5f,
-                    pathEffect = thresholdDash
-                )
+
+            if (showAudio) {
+                val top = sectionIndex * sectionHeight
+                val bottom = top + sectionHeight
+                audioHistory.forEachIndexed { index, value ->
+                    val x = index * barWidth
+                    val h = value.coerceIn(0f, 1f) * sectionHeight
+                    drawRect(
+                        color = audioColor.copy(alpha = 0.9f),
+                        topLeft = Offset(x, bottom - h),
+                        size = Size(barWidth, h)
+                    )
+                }
+                audioThresholdFraction?.let { fraction ->
+                    val y = bottom - fraction.coerceIn(0f, 1f) * sectionHeight
+                    drawLine(
+                        color = thresholdColor,
+                        start = Offset(0f, y),
+                        end = Offset(width, y),
+                        strokeWidth = 1.5f,
+                        pathEffect = thresholdDash
+                    )
+                }
+                sectionIndex++
             }
-            sectionIndex++
+
+            if (showLight) {
+                val top = sectionIndex * sectionHeight
+                val bottom = top + sectionHeight
+                lightHistory.forEachIndexed { index, value ->
+                    val x = index * barWidth
+                    val h = value.coerceIn(0f, 1f) * sectionHeight
+                    drawRect(
+                        color = lightColor.copy(alpha = 0.9f),
+                        topLeft = Offset(x, bottom - h),
+                        size = Size(barWidth, h)
+                    )
+                }
+                lightThresholdFraction?.let { fraction ->
+                    val y = bottom - fraction.coerceIn(0f, 1f) * sectionHeight
+                    drawLine(
+                        color = thresholdColor,
+                        start = Offset(0f, y),
+                        end = Offset(width, y),
+                        strokeWidth = 1.5f,
+                        pathEffect = thresholdDash
+                    )
+                }
+                sectionIndex++
+            }
+
+            if (showAccelerometer) {
+                val top = sectionIndex * sectionHeight
+                val bottom = top + sectionHeight
+                accelerometerHistory.forEachIndexed { index, value ->
+                    val x = index * barWidth
+                    val h = value.coerceIn(0f, 1f) * sectionHeight
+                    drawRect(
+                        color = accelerometerColor.copy(alpha = 0.9f),
+                        topLeft = Offset(x, bottom - h),
+                        size = Size(barWidth, h)
+                    )
+                }
+                accelerometerThresholdFraction?.let { fraction ->
+                    val y = bottom - fraction.coerceIn(0f, 1f) * sectionHeight
+                    drawLine(
+                        color = thresholdColor,
+                        start = Offset(0f, y),
+                        end = Offset(width, y),
+                        strokeWidth = 1.5f,
+                        pathEffect = thresholdDash
+                    )
+                }
+            }
+
+            // Draw Grid Lines
+            val gridColor = BackgroundPrimary.copy(alpha = 0.1f)
+            for (i in 1 until visibleSections) {
+                val y = sectionHeight * i
+                drawLine(gridColor, Offset(0f, y), Offset(width, y), 1f)
+            }
         }
 
-        if (showAudio) {
-            val top = sectionIndex * sectionHeight
-            val bottom = top + sectionHeight
-            audioHistory.forEachIndexed { index, value ->
-                val x = index * barWidth
-                val h = value.coerceIn(0f, 1f) * sectionHeight
-                drawRect(
-                    color = audioColor.copy(alpha = 0.8f),
-                    topLeft = Offset(x, bottom - h),
-                    size = Size(barWidth, h)
-                )
+        Column(modifier = Modifier.fillMaxSize()) {
+            bands.forEach { band ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(start = 6.dp, top = 4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .height(8.dp)
+                                .background(band.color, RoundedCornerShape(1.dp))
+                        )
+                        Text(
+                            text = band.label,
+                            color = Color.White.copy(alpha = 0.78f),
+                            fontSize = 8.sp,
+                            letterSpacing = 0.6.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
             }
-            audioThresholdFraction?.let { fraction ->
-                val y = bottom - fraction.coerceIn(0f, 1f) * sectionHeight
-                drawLine(
-                    color = thresholdColor,
-                    start = Offset(0f, y),
-                    end = Offset(width, y),
-                    strokeWidth = 1.5f,
-                    pathEffect = thresholdDash
-                )
-            }
-            sectionIndex++
-        }
-
-        if (showLight) {
-            val top = sectionIndex * sectionHeight
-            val bottom = top + sectionHeight
-            lightHistory.forEachIndexed { index, value ->
-                val x = index * barWidth
-                val h = value.coerceIn(0f, 1f) * sectionHeight
-                drawRect(
-                    color = lightColor.copy(alpha = 0.8f),
-                    topLeft = Offset(x, bottom - h),
-                    size = Size(barWidth, h)
-                )
-            }
-            lightThresholdFraction?.let { fraction ->
-                val y = bottom - fraction.coerceIn(0f, 1f) * sectionHeight
-                drawLine(
-                    color = thresholdColor,
-                    start = Offset(0f, y),
-                    end = Offset(width, y),
-                    strokeWidth = 1.5f,
-                    pathEffect = thresholdDash
-                )
-            }
-            sectionIndex++
-        }
-
-        if (showAccelerometer) {
-            val top = sectionIndex * sectionHeight
-            val bottom = top + sectionHeight
-            accelerometerHistory.forEachIndexed { index, value ->
-                val x = index * barWidth
-                val h = value.coerceIn(0f, 1f) * sectionHeight
-                drawRect(
-                    color = accelerometerColor.copy(alpha = 0.8f),
-                    topLeft = Offset(x, bottom - h),
-                    size = Size(barWidth, h)
-                )
-            }
-            accelerometerThresholdFraction?.let { fraction ->
-                val y = bottom - fraction.coerceIn(0f, 1f) * sectionHeight
-                drawLine(
-                    color = thresholdColor,
-                    start = Offset(0f, y),
-                    end = Offset(width, y),
-                    strokeWidth = 1.5f,
-                    pathEffect = thresholdDash
-                )
-            }
-        }
-
-        // Draw Grid Lines
-        val gridColor = BackgroundPrimary.copy(alpha = 0.1f)
-        for (i in 1 until visibleSections) {
-            val y = sectionHeight * i
-            drawLine(gridColor, Offset(0f, y), Offset(width, y), 1f)
         }
     }
 }
+
+private data class SensorBand(val label: String, val color: Color)
 
 @Preview(showBackground = true)
 @Composable
