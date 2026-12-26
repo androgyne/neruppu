@@ -34,5 +34,6 @@ interface SensorRepository {
     suspend fun deleteEvidenceItems(items: List<Pair<Long, EvidenceKind>>)
     suspend fun clearEvents(deleteFiles: Boolean = false)
     suspend fun getPendingUploadEvents(limit: Int = 50): List<Event>
+    suspend fun markPendingUploadsAsLocalOnly(): Int
     suspend fun getLastEventTimestamp(): Long?
 }

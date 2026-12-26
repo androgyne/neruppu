@@ -33,17 +33,27 @@ data class EventEntity(
     val mediaUri: String?,
     val audioUri: String? = null,
     val videoUri: String? = null,
-    val uploadStatusValue: Int = 1,
+    val uploadStatusValue: Int = 0,
     val uploadTarget: String? = null,
     val uploadedAt: Long? = null,
     val failureReason: String? = null
 ) {
-    val uploadStatus: UploadStatus get() = when (uploadStatusValue) {
-        1 -> UploadStatus.PENDING
-        2 -> UploadStatus.UPLOADED
-        3 -> UploadStatus.FAILED
-        else -> UploadStatus.PENDING
-    }
+    val uploadStatus: UploadStatus get() = uploadStatusFromDbValue(uploadStatusValue)
+}
+
+fun uploadStatusFromDbValue(value: Int): UploadStatus = when (value) {
+    0 -> UploadStatus.LOCAL_ONLY
+    1 -> UploadStatus.PENDING
+    2 -> UploadStatus.UPLOADED
+    3 -> UploadStatus.FAILED
+    else -> UploadStatus.LOCAL_ONLY
+}
+
+fun UploadStatus.toDbValue(): Int = when (this) {
+    UploadStatus.LOCAL_ONLY -> 0
+    UploadStatus.PENDING -> 1
+    UploadStatus.UPLOADED -> 2
+    UploadStatus.FAILED -> 3
 }
 
 fun EventEntity.toDomain(): Event = Event(
@@ -68,11 +78,7 @@ fun Event.toEntity(): EventEntity = EventEntity(
     mediaUri = mediaUri,
     audioUri = audioUri,
     videoUri = videoUri,
-    uploadStatusValue = when (uploadStatus) {
-        UploadStatus.PENDING -> 1
-        UploadStatus.UPLOADED -> 2
-        UploadStatus.FAILED -> 3
-    },
+    uploadStatusValue = uploadStatus.toDbValue(),
     uploadTarget = uploadTarget,
     uploadedAt = uploadedAt,
     failureReason = failureReason

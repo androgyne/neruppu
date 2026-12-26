@@ -1084,6 +1084,7 @@ fun EventItem(
                         UploadStatus.PENDING -> IconIndicator(Icons.Default.Schedule, NeruppuAmber)
                         UploadStatus.UPLOADED -> IconIndicator(Icons.Default.CheckCircle, NeruppuGreen)
                         UploadStatus.FAILED -> IconIndicator(Icons.Default.Error, NeruppuRed)
+                        UploadStatus.LOCAL_ONLY -> Unit
                     }
                 }
             }
@@ -1284,6 +1285,7 @@ fun EventItem(
                             Text("Upload failed", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                    UploadStatus.LOCAL_ONLY -> Unit
                 }
             }
         }

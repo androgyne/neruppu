@@ -62,6 +62,7 @@ import org.havenapp.neruppu.domain.util.AlertCooldownGate
 import org.havenapp.neruppu.domain.util.BatteryAlertTracker
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
 import org.havenapp.neruppu.domain.model.SensorType
+import org.havenapp.neruppu.domain.model.UploadStatus
 import org.havenapp.neruppu.domain.model.SensorEvent
 import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.util.PhotoCaptureScope
@@ -331,6 +332,16 @@ class MonitoringService : LifecycleService() {
         val prefs = getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
         prefs.registerOnSharedPreferenceChangeListener(prefsListener)
         cleanupMediaStorage()
+
+        serviceScope.launch {
+            runCatching {
+                if (alertTargetRepository.activeTarget == AlertTarget.NONE) {
+                    sensorRepository.markPendingUploadsAsLocalOnly()
+                }
+            }.onFailure { error ->
+                Log.w("MonitoringService", "Failed to reconcile pending uploads", error)
+            }
+        }
 
         _sessionStartTime.value = prefs.getLong("session_start_time", 0L)
         _lastGuardedTime.value = prefs.getLong("last_guarded_time", 0L)
@@ -1087,11 +1098,17 @@ class MonitoringService : LifecycleService() {
         } else null
 
         // 2. Prepare SensorEvent for Use Case
+        val uploadStatus = if (alertTargetRepository.activeTarget == AlertTarget.NONE) {
+            UploadStatus.LOCAL_ONLY
+        } else {
+            UploadStatus.PENDING
+        }
         val sensorEvent = SensorEvent(
             sensorType = type,
             description = description,
             timestamp = now,
-            imageBytes = imageBytes
+            imageBytes = imageBytes,
+            uploadStatus = uploadStatus
         )
 
         // 3. Orchestrate via Use Case (saves locally + logs in DB + sends Matrix alert)
