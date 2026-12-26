@@ -282,6 +282,8 @@ class MainActivity : ComponentActivity() {
                                 motionLevel = motionLevel,
                                 audioLevel = audioLevel,
                                 lightLevel = lightLevel,
+                                lightDeltaLux = lightDeltaLux,
+                                lightThresholdLux = lightThresholdLux,
                                 accelerometerRatio = accelerometerRatio,
                                 accelerometerThresholdReached = accelerometerThresholdReached,
                                     onToggleMonitoring = {

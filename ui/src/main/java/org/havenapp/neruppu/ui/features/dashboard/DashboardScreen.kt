@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.havenapp.neruppu.core.ui.theme.*
 import org.havenapp.neruppu.domain.model.SensorCapabilities
+import org.havenapp.neruppu.domain.util.SensorSensitivity
 import org.havenapp.neruppu.ui.R
 import org.havenapp.neruppu.ui.components.BigButton
 import org.havenapp.neruppu.ui.components.SensorCard
@@ -63,6 +64,8 @@ fun DashboardScreen(
     motionLevel: Double,
     audioLevel: Float,
     lightLevel: Float,
+    lightDeltaLux: Float = 0f,
+    lightThresholdLux: Float = SensorSensitivity.MIN_LIGHT_CHANGE_LUX,
     accelerometerRatio: Float = 0f,
     accelerometerThresholdReached: Boolean = false,
     onToggleMonitoring: () -> Unit,
@@ -139,6 +142,8 @@ fun DashboardScreen(
                             motionLevel = motionLevel,
                             audioLevel = audioLevel,
                             lightLevel = lightLevel,
+                            lightDeltaLux = lightDeltaLux,
+                            lightThresholdLux = lightThresholdLux,
                             accelerometerRatio = accelerometerRatio,
                             accelerometerThresholdReached = accelerometerThresholdReached,
                             motionThresholdPercent = motionThresholdPercent,
@@ -321,6 +326,8 @@ fun SensorGrid(
     motionLevel: Double,
     audioLevel: Float,
     lightLevel: Float,
+    lightDeltaLux: Float = 0f,
+    lightThresholdLux: Float = SensorSensitivity.MIN_LIGHT_CHANGE_LUX,
     accelerometerRatio: Float = 0f,
     accelerometerThresholdReached: Boolean = false,
     motionThresholdPercent: Float = 15f,
@@ -335,6 +342,7 @@ fun SensorGrid(
     val showLight = capabilities.hasLight && lightEnabled
     val motionRatio = if (motionThresholdPercent > 0f) motionLevel.toFloat() / motionThresholdPercent else 0f
     val audioRatio = if (audioThresholdRms > 0f) audioLevel / audioThresholdRms else 0f
+    val lightRatio = if (lightThresholdLux > 0f) lightDeltaLux / lightThresholdLux else 0f
 
     val cards = buildList {
         if (capabilities.hasCamera && motionEnabled) {
@@ -366,9 +374,10 @@ fun SensorGrid(
                 SensorCardModel(
                     icon = Icons.Default.WbSunny,
                     name = "Luminosity",
-                    value = "${lightLevel.toInt()} lx",
-                    progress = (lightLevel / LIGHT_MAX_LUX).coerceIn(0f, 1f),
-                    color = NeruppuAmber
+                    value = lightThresholdText(lightRatio),
+                    progress = (lightRatio / 2f).coerceIn(0f, 1f),
+                    color = NeruppuAmber,
+                    thresholdFraction = 0.5f
                 )
             )
         }
@@ -419,6 +428,12 @@ private data class SensorCardModel(
 
 private fun thresholdValueText(ratio: Float): String =
     if (ratio >= 1f) "Threshold reached" else "${(ratio * 100f).roundToInt()}% of threshold"
+
+private fun lightThresholdText(ratio: Float): String = when {
+    ratio >= 1f -> "Threshold reached"
+    ratio <= 0.01f -> "Stable"
+    else -> "${(ratio * 100f).roundToInt()}% of threshold"
+}
 
 @Preview(showBackground = true)
 @Composable
