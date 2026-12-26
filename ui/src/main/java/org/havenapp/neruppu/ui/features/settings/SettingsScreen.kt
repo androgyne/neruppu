@@ -132,8 +132,10 @@ fun SettingsScreen(
     var showRemovePasswordDialog by remember { mutableStateOf(false) }
 
     var setupNewPassword by remember { mutableStateOf("") }
+    var setupConfirmPassword by remember { mutableStateOf("") }
     var changeCurrentPassword by remember { mutableStateOf("") }
     var changeNewPassword by remember { mutableStateOf("") }
+    var changeConfirmPassword by remember { mutableStateOf("") }
     var removeCurrentPassword by remember { mutableStateOf("") }
 
     LaunchedEffect(deletePasswordUiState.successMessage, deletePasswordUiState.errorMessage) {
@@ -305,19 +307,27 @@ fun SettingsScreen(
                 value = setupNewPassword,
                 onValueChange = { setupNewPassword = it },
                 isPassword = true
+            ),
+            PasswordField(
+                label = "Confirm password",
+                value = setupConfirmPassword,
+                onValueChange = { setupConfirmPassword = it },
+                isPassword = true
             )
         ),
         confirmText = "Set password",
         isVisible = showSetupPasswordDialog,
         onConfirm = {
-            deletePasswordViewModel.setPassword(setupNewPassword) {
+            deletePasswordViewModel.setPassword(setupNewPassword, setupConfirmPassword) {
                 showSetupPasswordDialog = false
                 setupNewPassword = ""
+                setupConfirmPassword = ""
             }
         },
         onDismiss = {
             showSetupPasswordDialog = false
             setupNewPassword = ""
+            setupConfirmPassword = ""
         }
     )
 
@@ -336,27 +346,35 @@ fun SettingsScreen(
                 value = changeNewPassword,
                 onValueChange = { changeNewPassword = it },
                 isPassword = true
+            ),
+            PasswordField(
+                label = "Confirm password",
+                value = changeConfirmPassword,
+                onValueChange = { changeConfirmPassword = it },
+                isPassword = true
             )
         ),
         confirmText = "Change password",
         isVisible = showChangePasswordDialog,
         onConfirm = {
-            deletePasswordViewModel.changePassword(changeCurrentPassword, changeNewPassword) {
+            deletePasswordViewModel.changePassword(changeCurrentPassword, changeNewPassword, changeConfirmPassword) {
                 showChangePasswordDialog = false
                 changeCurrentPassword = ""
                 changeNewPassword = ""
+                changeConfirmPassword = ""
             }
         },
         onDismiss = {
             showChangePasswordDialog = false
             changeCurrentPassword = ""
             changeNewPassword = ""
+            changeConfirmPassword = ""
         }
     )
 
     PasswordManagementDialog(
         title = "Remove delete password",
-        description = "Removing this password will block log and media deletion until a new password is set.",
+        description = "Removing this password will allow logs and media to be cleared without entering a password.",
         fields = listOf(
             PasswordField(
                 label = "Current password",

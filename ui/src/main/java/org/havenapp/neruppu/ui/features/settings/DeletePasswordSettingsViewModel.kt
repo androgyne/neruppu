@@ -47,9 +47,14 @@ class DeletePasswordSettingsViewModel @Inject constructor(
     )
     val uiState: StateFlow<DeletePasswordUiState> = _uiState.asStateFlow()
 
-    fun setPassword(newPassword: String, onComplete: (Boolean) -> Unit) {
+    fun setPassword(newPassword: String, confirmPassword: String, onComplete: (Boolean) -> Unit) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            if (newPassword != confirmPassword) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "Passwords do not match") }
+                onComplete(false)
+                return@launch
+            }
             if (newPassword.isBlank()) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Password cannot be empty") }
                 onComplete(false)
@@ -61,11 +66,16 @@ class DeletePasswordSettingsViewModel @Inject constructor(
         }
     }
 
-    fun changePassword(oldPassword: String, newPassword: String, onComplete: (Boolean) -> Unit) {
+    fun changePassword(oldPassword: String, newPassword: String, confirmPassword: String, onComplete: (Boolean) -> Unit) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
             if (!_uiState.value.hasPassword || !deletePasswordRepository.verifyPassword(oldPassword)) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Invalid old password") }
+                onComplete(false)
+                return@launch
+            }
+            if (newPassword != confirmPassword) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "New passwords do not match") }
                 onComplete(false)
                 return@launch
             }
