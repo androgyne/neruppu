@@ -38,7 +38,7 @@ class SettingRowTest {
                 SettingRow(
                     icon = Icons.Default.CameraAlt,
                     label = "Motion detection",
-                    subLabel = "CameraX analysis",
+                    subLabel = "Detects movement in camera view",
                     checked = true,
                     onCheckedChange = {}
                 )
@@ -46,6 +46,6 @@ class SettingRowTest {
         }
 
         composeTestRule.onNodeWithText("Motion detection").assertIsDisplayed()
-        composeTestRule.onNodeWithText("CameraX analysis").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Detects movement in camera view").assertIsDisplayed()
     }
 }
