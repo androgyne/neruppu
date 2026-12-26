@@ -66,10 +66,12 @@ import org.havenapp.neruppu.domain.model.SensorEvent
 import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.util.PhotoCaptureScope
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
+import org.havenapp.neruppu.domain.repository.MediaStorageRepository
 import org.havenapp.neruppu.domain.repository.MediaUploadRepository
 import org.havenapp.neruppu.domain.repository.SensorRepository
 import org.havenapp.neruppu.domain.usecase.HandleSensorEventUseCase
 import org.havenapp.neruppu.domain.usecase.AttachAudioToEventUseCase
+import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.SensorSensitivity
 import org.havenapp.neruppu.worker.EventNotificationWorker
 import java.io.File
@@ -94,6 +96,9 @@ class MonitoringService : LifecycleService() {
 
     @Inject
     lateinit var mediaUploadRepository: MediaUploadRepository
+
+    @Inject
+    lateinit var mediaStorageRepository: MediaStorageRepository
 
     @Inject
     lateinit var cameraManager: CameraManager
@@ -187,6 +192,10 @@ class MonitoringService : LifecycleService() {
                     updatePrefValues()
                     cameraManager.setPreRollActive(shouldPreRoll())
                 }
+                "media_storage_limit_mb" -> {
+                    Log.d("MonitoringService", "Prefs changed ($key), updating storage limit...")
+                    updatePrefValues()
+                }
             }
         }
     }
@@ -220,6 +229,7 @@ class MonitoringService : LifecycleService() {
     private var batteryCheckJob: Job? = null
     private var wifiWasConnected = false
     private val batteryAlertTracker = BatteryAlertTracker()
+    private var mediaStorageLimitMbPref = MediaStorageLimit.DEFAULT_MB
 
     private fun updatePrefValues() {
         val prefs = getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
@@ -257,6 +267,9 @@ class MonitoringService : LifecycleService() {
         )
         _motionThresholdPercent.value = SensorSensitivity.motionThresholdPercent(cameraSensitivityPercent)
         _audioThresholdRms.value = SensorSensitivity.audioThresholdRms(slowBaseline, microphoneSensitivityPercent)
+        mediaStorageLimitMbPref = MediaStorageLimit.sanitize(
+            prefs.getInt("media_storage_limit_mb", MediaStorageLimit.DEFAULT_MB)
+        )
     }
 
     override fun onBind(intent: Intent): IBinder? {
@@ -317,6 +330,7 @@ class MonitoringService : LifecycleService() {
         updatePrefValues()
         val prefs = getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
         prefs.registerOnSharedPreferenceChangeListener(prefsListener)
+        cleanupMediaStorage()
 
         _sessionStartTime.value = prefs.getLong("session_start_time", 0L)
         _lastGuardedTime.value = prefs.getLong("last_guarded_time", 0L)
@@ -324,6 +338,31 @@ class MonitoringService : LifecycleService() {
         startHeartbeat()
         // Sensors will be started based on isMonitoring or UI visibility
         startMonitoringIfNeeded()
+    }
+
+    private fun cleanupMediaStorage() {
+        serviceScope.launch {
+            runCatching {
+                mediaStorageRepository.cleanupOrphanedMedia()
+                mediaStorageRepository.enforceStorageLimit(
+                    MediaStorageLimit.bytesFor(mediaStorageLimitMbPref)
+                )
+            }.onFailure { error ->
+                Log.w("MonitoringService", "Storage cleanup failed", error)
+            }
+        }
+    }
+
+    private fun enforceStorageLimit() {
+        serviceScope.launch {
+            runCatching {
+                mediaStorageRepository.enforceStorageLimit(
+                    MediaStorageLimit.bytesFor(mediaStorageLimitMbPref)
+                )
+            }.onFailure { error ->
+                Log.w("MonitoringService", "Storage limit enforcement failed", error)
+            }
+        }
     }
 
     private fun startHeartbeat() {
@@ -990,6 +1029,7 @@ class MonitoringService : LifecycleService() {
                         } catch (e: Exception) {
                             Log.w("MonitoringService", "Failed to delete temp audio file", e)
                         }
+                        enforceStorageLimit()
                         if (alertTargetRepository.activeTarget != AlertTarget.NONE) {
                             mediaUploadRepository.enqueueUpload(eventId)
                         }
@@ -1031,8 +1071,14 @@ class MonitoringService : LifecycleService() {
             try {
                 Log.d("MonitoringService", "Attempting to capture photo for event...")
                 val uri = cameraManager.capturePhoto()
-                withContext(Dispatchers.IO) {
-                    uri?.let { contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() } }
+                try {
+                    withContext(Dispatchers.IO) {
+                        uri?.let { contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() } }
+                    }
+                } finally {
+                    uri?.path?.let { path ->
+                        runCatching { File(path).delete() }
+                    }
                 }
             } catch (e: Exception) {
                 Log.e("MonitoringService", "CRITICAL FAILURE: Photo capture threw exception", e)
@@ -1077,6 +1123,10 @@ class MonitoringService : LifecycleService() {
 
         if (id > 0 && type == SensorType.CAMERA_MOTION && saveVideosPref) {
             captureVideoForEvent(id, eventElapsedMs)
+        }
+
+        if (id > 0) {
+            enforceStorageLimit()
         }
 
         if (id > 0 && type != SensorType.MICROPHONE && alertTargetRepository.activeTarget != AlertTarget.NONE) {

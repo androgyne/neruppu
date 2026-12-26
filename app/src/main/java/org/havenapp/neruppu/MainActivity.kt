@@ -46,7 +46,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import org.havenapp.neruppu.core.ui.theme.BackgroundSecondary
 import org.havenapp.neruppu.core.ui.theme.NeruppuOrange
 import org.havenapp.neruppu.core.ui.theme.NeruppuTheme
@@ -55,7 +58,9 @@ import org.havenapp.neruppu.core.ui.theme.TextSecondary
 import org.havenapp.neruppu.data.camera.CameraManager
 import org.havenapp.neruppu.domain.model.CameraLensOption
 import org.havenapp.neruppu.domain.model.SensorCapabilities
+import org.havenapp.neruppu.domain.repository.MediaStorageRepository
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
+import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.PhotoCaptureScope
 import org.havenapp.neruppu.service.MonitoringService
 import org.havenapp.neruppu.ui.features.dashboard.DashboardScreen
@@ -71,6 +76,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var cameraManager: CameraManager
+
+    @Inject
+    lateinit var mediaStorageRepository: MediaStorageRepository
 
     private val monitoringService = mutableStateOf<MonitoringService?>(null)
     private var isBinding = false
@@ -254,6 +262,36 @@ class MainActivity : ComponentActivity() {
             )
         }
         var useFrontCamera by remember { mutableStateOf(prefs.getBoolean("use_front_camera", false)) }
+        var storageLimitMb by remember {
+            mutableStateOf(
+                MediaStorageLimit.sanitize(
+                    prefs.getInt("media_storage_limit_mb", MediaStorageLimit.DEFAULT_MB)
+                )
+            )
+        }
+        var storageUsedBytes by remember { mutableStateOf(0L) }
+        val activityScope = rememberCoroutineScope()
+
+        LaunchedEffect(Unit) {
+            runCatching {
+                mediaStorageRepository.cleanupOrphanedMedia()
+                mediaStorageRepository.enforceStorageLimit(MediaStorageLimit.bytesFor(storageLimitMb))
+            }
+            storageUsedBytes = runCatching {
+                mediaStorageRepository.getStorageUsageBytes()
+            }.getOrDefault(0L)
+        }
+
+        LaunchedEffect(selectedTab, storageLimitMb) {
+            if (selectedTab == 2) {
+                while (isActive) {
+                    storageUsedBytes = runCatching {
+                        mediaStorageRepository.getStorageUsageBytes()
+                    }.getOrDefault(0L)
+                    delay(2000L)
+                }
+            }
+        }
 
         Scaffold(
             bottomBar = {
@@ -472,7 +510,24 @@ class MainActivity : ComponentActivity() {
                             motionLevel = motionLevel,
                             audioLevel = audioLevel,
                             motionThresholdPercent = motionThresholdPercent,
-                            audioThresholdRms = audioThresholdRms
+                            audioThresholdRms = audioThresholdRms,
+                            storageLimitMb = storageLimitMb,
+                            onStorageLimitChange = { requested ->
+                                val sanitized = MediaStorageLimit.sanitize(requested)
+                                storageLimitMb = sanitized
+                                prefs.edit().putInt("media_storage_limit_mb", sanitized).apply()
+                                activityScope.launch {
+                                    runCatching {
+                                        mediaStorageRepository.enforceStorageLimit(
+                                            MediaStorageLimit.bytesFor(sanitized)
+                                        )
+                                    }
+                                    storageUsedBytes = runCatching {
+                                        mediaStorageRepository.getStorageUsageBytes()
+                                    }.getOrDefault(storageUsedBytes)
+                                }
+                            },
+                            storageUsedBytes = storageUsedBytes
                         )
                     }
                 }
