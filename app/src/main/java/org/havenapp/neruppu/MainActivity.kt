@@ -201,10 +201,18 @@ class MainActivity : ComponentActivity() {
         var pushAlerts by remember { mutableStateOf(prefs.getBoolean("push_alerts", true)) }
         var savePhotos by remember { mutableStateOf(prefs.getBoolean("save_photos", true)) }
         var cameraLensMode by remember {
-            mutableStateOf(prefs.getString("camera_lens_mode", CameraLensOption.MODE_AUTO) ?: CameraLensOption.MODE_AUTO)
+            val legacyFront = prefs.getBoolean("use_front_camera", false)
+            mutableStateOf(
+                prefs.getString("camera_lens_mode", null)
+                    ?: if (legacyFront) CameraLensOption.MODE_FRONT else CameraLensOption.MODE_AUTO
+            )
         }
         val cameraLensOptions = remember { cameraManager.availableLensOptions() }
-        var useFrontCamera by remember { mutableStateOf(prefs.getBoolean("use_front_camera", false)) }
+        var useFrontCamera by remember { mutableStateOf(cameraLensMode == CameraLensOption.MODE_FRONT) }
+        var showCameraPreview by remember { mutableStateOf(false) }
+        LaunchedEffect(selectedTab) {
+            if (selectedTab != 2) showCameraPreview = false
+        }
 
         Scaffold(
             bottomBar = {
@@ -351,7 +359,13 @@ class MainActivity : ComponentActivity() {
                             cameraLensMode = cameraLensMode,
                             onCameraLensModeChange = {
                                 cameraLensMode = it
+                                useFrontCamera = it == CameraLensOption.MODE_FRONT
                                 prefs.edit().putString("camera_lens_mode", it).apply()
+                            },
+                            cameraPreviewActive = showCameraPreview,
+                            onCameraPreviewToggle = { showCameraPreview = !showCameraPreview },
+                            onCameraPreviewProviderChanged = { provider ->
+                                monitoringService.value?.setCameraPreviewProvider(provider)
                             }
                         )
                     }

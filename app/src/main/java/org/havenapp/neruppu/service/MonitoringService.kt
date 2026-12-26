@@ -31,6 +31,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.os.Process
 import android.util.Log
+import androidx.camera.core.Preview
 import org.havenapp.neruppu.BuildConfig
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
@@ -154,8 +155,10 @@ class MonitoringService : LifecycleService() {
         val prefs = getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
         savePhotosPref = prefs.getBoolean("save_photos", true)
         sensitivityPref = prefs.getFloat("motion_sensitivity", 15f)
-        useFrontCameraPref = prefs.getBoolean("use_front_camera", false)
-        lensModePref = prefs.getString("camera_lens_mode", CameraLensOption.MODE_AUTO) ?: CameraLensOption.MODE_AUTO
+        val legacyFront = prefs.getBoolean("use_front_camera", false)
+        lensModePref = prefs.getString("camera_lens_mode", null)
+            ?: if (legacyFront) CameraLensOption.MODE_FRONT else CameraLensOption.MODE_AUTO
+        useFrontCameraPref = lensModePref == CameraLensOption.MODE_FRONT
         cameraManager.setLensPreference(lensModePref)
         audioThresholdPref = prefs.getFloat("audio_threshold", 200f)
     }
@@ -288,6 +291,19 @@ class MonitoringService : LifecycleService() {
             startMonitoring()
         } else {
             stopMonitoring()
+        }
+    }
+
+    fun setCameraPreviewProvider(provider: Preview.SurfaceProvider?) {
+        cameraManager.setPreviewSurfaceProvider(provider)
+        if (provider != null) {
+            _uiActive.value = true
+            startMonitoring()
+        } else if (_isMonitoring.value) {
+            startMonitoring()
+        } else {
+            _uiActive.value = false
+            startMonitoringIfNeeded()
         }
     }
 
