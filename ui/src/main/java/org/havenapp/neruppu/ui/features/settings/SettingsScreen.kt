@@ -109,8 +109,8 @@ fun SettingsScreen(
     onMotionSensitivityChange: (Float) -> Unit,
     soundThreshold: Float,
     onSoundThresholdChange: (Float) -> Unit,
-    pushAlerts: Boolean,
-    onPushAlertsToggle: (Boolean) -> Unit,
+    localNotifications: Boolean,
+    onLocalNotificationsToggle: (Boolean) -> Unit,
     savePhotos: Boolean,
     onSavePhotosToggle: (Boolean) -> Unit,
     saveVideos: Boolean = true,
@@ -260,10 +260,10 @@ fun SettingsScreen(
                 SettingsList {
                     SettingRow(
                         icon = Icons.Default.Notifications,
-                        label = "Push alerts",
-                        subLabel = "On every event",
-                        checked = pushAlerts,
-                        onCheckedChange = onPushAlertsToggle
+                        label = "Local notifications",
+                        subLabel = "Notify this phone for every event",
+                        checked = localNotifications,
+                        onCheckedChange = onLocalNotificationsToggle
                     )
                     SettingRow(
                         icon = Icons.Default.Photo,
@@ -792,8 +792,8 @@ fun SettingsScreenPreview() {
             onMotionSensitivityChange = {},
             soundThreshold = 0.6f,
             onSoundThresholdChange = {},
-            pushAlerts = true,
-            onPushAlertsToggle = {},
+            localNotifications = true,
+            onLocalNotificationsToggle = {},
             savePhotos = true,
             onSavePhotosToggle = {}
         )

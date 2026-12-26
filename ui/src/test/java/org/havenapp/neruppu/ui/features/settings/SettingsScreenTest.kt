@@ -54,8 +54,8 @@ class SettingsScreenTest {
                     onMotionSensitivityChange = {},
                     soundThreshold = 0.6f,
                     onSoundThresholdChange = {},
-                    pushAlerts = true,
-                    onPushAlertsToggle = {},
+                    localNotifications = true,
+                    onLocalNotificationsToggle = {},
                     savePhotos = true,
                     onSavePhotosToggle = {},
                     telegramViewModel = TelegramSettingsViewModel(
@@ -95,8 +95,8 @@ class SettingsScreenTest {
                     onMotionSensitivityChange = {},
                     soundThreshold = 0.6f,
                     onSoundThresholdChange = {},
-                    pushAlerts = true,
-                    onPushAlertsToggle = {},
+                    localNotifications = true,
+                    onLocalNotificationsToggle = {},
                     savePhotos = true,
                     onSavePhotosToggle = {},
                     telegramViewModel = TelegramSettingsViewModel(

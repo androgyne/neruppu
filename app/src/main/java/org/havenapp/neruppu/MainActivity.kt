@@ -193,7 +193,11 @@ class MainActivity : ComponentActivity() {
         var lightEnabled by remember { mutableStateOf(prefs.getBoolean("light_enabled", false)) }
         var motionSensitivity by remember { mutableStateOf(prefs.getFloat("motion_sensitivity", 0.5f)) }
         var soundThreshold by remember { mutableStateOf(prefs.getFloat("sound_threshold", 0.6f)) }
-        var pushAlerts by remember { mutableStateOf(prefs.getBoolean("push_alerts", true)) }
+        var localNotifications by remember {
+            mutableStateOf(
+                prefs.getBoolean("local_notifications", prefs.getBoolean("push_alerts", true))
+            )
+        }
         var savePhotos by remember { mutableStateOf(prefs.getBoolean("save_photos", true)) }
         var saveVideos by remember { mutableStateOf(prefs.getBoolean("save_videos", true)) }
         var videoDurationSeconds by remember {
@@ -336,10 +340,13 @@ class MainActivity : ComponentActivity() {
                                 soundThreshold = it
                                 prefs.edit().putFloat("sound_threshold", it).apply()
                             },
-                            pushAlerts = pushAlerts,
-                            onPushAlertsToggle = {
-                                pushAlerts = it
-                                prefs.edit().putBoolean("push_alerts", it).apply()
+                            localNotifications = localNotifications,
+                            onLocalNotificationsToggle = {
+                                localNotifications = it
+                                prefs.edit()
+                                    .putBoolean("local_notifications", it)
+                                    .remove("push_alerts")
+                                    .apply()
                             },
                             savePhotos = savePhotos,
                             onSavePhotosToggle = {
