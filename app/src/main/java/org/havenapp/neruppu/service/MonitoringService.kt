@@ -159,6 +159,7 @@ class MonitoringService : LifecycleService() {
     private var cameraSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
     private var microphoneSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
     private var lightSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
+    private var lightReferenceLux = 0f
     private var useFrontCameraPref = false
 
     private fun updatePrefValues() {
@@ -179,6 +180,10 @@ class MonitoringService : LifecycleService() {
         useFrontCameraPref = prefs.getBoolean("use_front_camera", false)
         _motionThresholdPercent.value = SensorSensitivity.motionThresholdPercent(cameraSensitivityPercent)
         _audioThresholdRms.value = SensorSensitivity.audioThresholdRms(slowBaseline, microphoneSensitivityPercent)
+        _lightThresholdLux.value = SensorSensitivity.lightChangeThreshold(
+            lightReferenceLux,
+            lightSensitivityPercent
+        )
     }
 
     override fun onBind(intent: Intent): IBinder? {
@@ -392,6 +397,7 @@ class MonitoringService : LifecycleService() {
         sensorsJob?.cancel()
         sensorsJob = null
         _lightDeltaLux.value = 0f
+        lightReferenceLux = 0f
         _lightThresholdLux.value = SensorSensitivity.MIN_LIGHT_CHANGE_LUX
     }
 
@@ -442,6 +448,7 @@ class MonitoringService : LifecycleService() {
                     .onEach { sample ->
                         _lightLevel.value = sample.lux
                         _lightDeltaLux.value = sample.deltaLux
+                        lightReferenceLux = sample.referenceLux
                         _lightThresholdLux.value = sample.thresholdLux
                         if (sample.triggered) {
                             Log.v("MonitoringService", "Light event received")
@@ -474,6 +481,7 @@ class MonitoringService : LifecycleService() {
                         .collect { sample ->
                             _lightLevel.value = sample.lux
                             _lightDeltaLux.value = sample.deltaLux
+                            lightReferenceLux = sample.referenceLux
                             _lightThresholdLux.value = sample.thresholdLux
                         }
                 }
