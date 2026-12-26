@@ -366,69 +366,80 @@ fun SettingsScreen(
 
                         if (calibrationActive) {
                             Spacer(modifier = Modifier.height(10.dp))
-                            val hasCalibrationCards = (capabilities.hasCamera && motionEnabled) ||
-                                (capabilities.hasMicrophone && soundEnabled)
-                            if (hasCalibrationCards) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    if (capabilities.hasCamera && motionEnabled) {
-                                        val ratio = if (motionThresholdPercent > 0f) {
-                                            motionLevel.toFloat() / motionThresholdPercent
-                                        } else 0f
-                                        SensorCard(
+                            val calibrationCards = buildList {
+                                if (capabilities.hasCamera && motionEnabled) {
+                                    val ratio = if (motionThresholdPercent > 0f) {
+                                        motionLevel.toFloat() / motionThresholdPercent
+                                    } else 0f
+                                    add(
+                                        CalibrationCardData(
                                             icon = Icons.Default.CameraAlt,
                                             name = "Motion",
                                             value = calibrationThresholdText(ratio),
                                             progress = (ratio / 2f).coerceIn(0f, 1f),
-                                            color = NeruppuOrange,
-                                            thresholdFraction = 0.5f,
-                                            modifier = Modifier.weight(1f)
+                                            color = NeruppuOrange
                                         )
-                                    }
-                                    if (capabilities.hasMicrophone && soundEnabled) {
-                                        val ratio = if (audioThresholdRms > 0f) {
-                                            audioLevel / audioThresholdRms
-                                        } else 0f
-                                        SensorCard(
+                                    )
+                                }
+                                if (capabilities.hasMicrophone && soundEnabled) {
+                                    val ratio = if (audioThresholdRms > 0f) {
+                                        audioLevel / audioThresholdRms
+                                    } else 0f
+                                    add(
+                                        CalibrationCardData(
                                             icon = Icons.Default.Mic,
                                             name = "Sound",
                                             value = calibrationThresholdText(ratio),
                                             progress = (ratio / 2f).coerceIn(0f, 1f),
-                                            color = NeruppuBlue,
-                                            thresholdFraction = 0.5f,
-                                            modifier = Modifier.weight(1f)
+                                            color = NeruppuBlue
                                         )
+                                    )
+                                }
+                                if (capabilities.hasLight && lightEnabled) {
+                                    val ratio = if (lightThresholdLux > 0f) {
+                                        lightDeltaLux / lightThresholdLux
+                                    } else 0f
+                                    add(
+                                        CalibrationCardData(
+                                            icon = Icons.Default.WbSunny,
+                                            name = "Luminosity",
+                                            value = when {
+                                                ratio >= 1f -> "Threshold reached"
+                                                ratio <= 0.01f -> "Stable"
+                                                else -> "${(ratio * 100f).roundToInt()}% of threshold"
+                                            },
+                                            progress = (ratio / 2f).coerceIn(0f, 1f),
+                                            color = NeruppuAmber
+                                        )
+                                    )
+                                }
+                            }
+                            if (calibrationCards.isNotEmpty()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    calibrationCards.chunked(2).forEach { rowCards ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            rowCards.forEach { card ->
+                                                SensorCard(
+                                                    icon = card.icon,
+                                                    name = card.name,
+                                                    value = card.value,
+                                                    progress = card.progress,
+                                                    color = card.color,
+                                                    thresholdFraction = 0.5f,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                            if (rowCards.size == 1 && calibrationCards.size > 1) {
+                                                Spacer(modifier = Modifier.weight(1f))
+                                            }
+                                        }
                                     }
                                 }
                             }
                             if (capabilities.hasLight && lightEnabled) {
-                                if (hasCalibrationCards) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                }
-                                val lightRatio = if (lightThresholdLux > 0f) {
-                                    lightDeltaLux / lightThresholdLux
-                                } else 0f
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    SensorCard(
-                                        icon = Icons.Default.WbSunny,
-                                        name = "Luminosity",
-                                        value = when {
-                                            lightRatio >= 1f -> "Threshold reached"
-                                            lightRatio <= 0.01f -> "Stable"
-                                            else -> "${(lightRatio * 100f).roundToInt()}% of threshold"
-                                        },
-                                        progress = (lightRatio / 2f).coerceIn(0f, 1f),
-                                        color = NeruppuAmber,
-                                        thresholdFraction = 0.5f,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = "Current light: ${lightLevel.roundToInt()} lx",
@@ -909,6 +920,14 @@ private fun SensitivityPresets(
         }
     }
 }
+
+private data class CalibrationCardData(
+    val icon: ImageVector,
+    val name: String,
+    val value: String,
+    val progress: Float,
+    val color: Color
+)
 
 private fun calibrationThresholdText(ratio: Float): String =
     if (ratio >= 1f) "Threshold reached" else "${(ratio * 100f).roundToInt()}% of threshold"
