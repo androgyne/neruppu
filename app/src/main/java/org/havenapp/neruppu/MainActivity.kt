@@ -53,6 +53,7 @@ import org.havenapp.neruppu.core.ui.theme.TextSecondary
 import org.havenapp.neruppu.data.camera.CameraManager
 import org.havenapp.neruppu.domain.model.CameraLensOption
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
+import org.havenapp.neruppu.domain.util.PhotoCaptureScope
 import org.havenapp.neruppu.service.MonitoringService
 import org.havenapp.neruppu.ui.features.dashboard.DashboardScreen
 import org.havenapp.neruppu.ui.features.logs.LogsScreen
@@ -222,6 +223,13 @@ class MainActivity : ComponentActivity() {
             mutableIntStateOf(prefs.getInt("heartbeat_interval_minutes", HeartbeatInterval.DEFAULT_MINUTES))
         }
         var alertCooldownSeconds by remember { mutableIntStateOf(prefs.getInt("alert_cooldown_seconds", 30)) }
+        var photoCaptureScope by remember {
+            mutableStateOf(
+                PhotoCaptureScope.normalize(
+                    prefs.getString(PhotoCaptureScope.PREF_KEY, PhotoCaptureScope.DEFAULT)
+                )
+            )
+        }
         var useFrontCamera by remember { mutableStateOf(prefs.getBoolean("use_front_camera", false)) }
 
         Scaffold(
@@ -431,6 +439,13 @@ class MainActivity : ComponentActivity() {
                             onAlertCooldownChange = {
                                 alertCooldownSeconds = it
                                 prefs.edit().putInt("alert_cooldown_seconds", it).apply()
+                            },
+                            photoCaptureScope = photoCaptureScope,
+                            onPhotoCaptureScopeChange = { scope ->
+                                photoCaptureScope = PhotoCaptureScope.normalize(scope)
+                                prefs.edit()
+                                    .putString(PhotoCaptureScope.PREF_KEY, photoCaptureScope)
+                                    .apply()
                             }
                         )
                     }
