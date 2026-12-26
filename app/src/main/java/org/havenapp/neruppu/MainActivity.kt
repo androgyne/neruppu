@@ -225,7 +225,7 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(selectedTab, calibrationActive, service) {
             if (selectedTab != 2) calibrationActive = false
-            service?.setUiActive(selectedTab == 0 || (selectedTab == 2 && calibrationActive))
+            service?.setUiActive(selectedTab == 2 && calibrationActive)
         }
 
         var motionEnabled by remember { mutableStateOf(prefs.getBoolean("motion_enabled", true)) }
