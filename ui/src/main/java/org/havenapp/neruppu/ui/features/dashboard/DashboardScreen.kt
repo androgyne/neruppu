@@ -83,6 +83,8 @@ fun DashboardScreen(
     val showMotion = capabilities.hasCamera && motionEnabled
     val showAudio = capabilities.hasMicrophone && soundEnabled
     val showLight = capabilities.hasLight && lightEnabled
+    val showAccelerometer = capabilities.hasAccelerometer
+    val lightRatio = if (lightThresholdLux > 0f) lightDeltaLux / lightThresholdLux else 0f
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -118,21 +120,25 @@ fun DashboardScreen(
                         )
                         
                         val audioChartMax = maxOf(AUDIO_MAX_RMS, audioThresholdRms * 1.2f)
-                        if (showMotion || showAudio || showLight) {
+                        if (showMotion || showAudio || showLight || showAccelerometer) {
                             PixelPerfectDashboard(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(120.dp)
+                                    .height(if (showAccelerometer) 160.dp else 120.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp)),
                                 motionLevel = motionLevel.toFloat(),
                                 audioLevel = (audioLevel / audioChartMax).coerceIn(0f, 1f),
-                                lightLevel = (lightLevel / LIGHT_MAX_LUX).coerceIn(0f, 1f),
+                                lightLevel = (lightRatio / 2f).coerceIn(0f, 1f),
+                                accelerometerLevel = (accelerometerRatio / 2f).coerceIn(0f, 1f),
                                 showMotion = showMotion,
                                 showAudio = showAudio,
                                 showLight = showLight,
+                                showAccelerometer = showAccelerometer,
                                 motionThresholdFraction = (motionThresholdPercent / 100f).coerceIn(0f, 1f),
-                                audioThresholdFraction = (audioThresholdRms / audioChartMax).coerceIn(0f, 1f)
+                                audioThresholdFraction = (audioThresholdRms / audioChartMax).coerceIn(0f, 1f),
+                                lightThresholdFraction = 0.5f,
+                                accelerometerThresholdFraction = 0.5f
                             )
                         }
                         

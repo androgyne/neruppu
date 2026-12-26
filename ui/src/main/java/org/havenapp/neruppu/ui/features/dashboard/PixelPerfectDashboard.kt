@@ -34,28 +34,42 @@ import org.havenapp.neruppu.core.ui.theme.*
 
 /**
  * A pixel-perfect, real-time visualization dashboard inspired by Adafruit heatmaps.
- * Displays motion (Yellow), audio (Blue), and light (Green) waves on a grey background.
+ * Displays motion (Yellow), audio (Blue), light (Green) and accelerometer (Purple) waves on a grey background.
  */
 @Composable
 fun PixelPerfectDashboard(
     modifier: Modifier = Modifier,
     motionLevel: Float, // 0.0 to 100.0
     audioLevel: Float,  // Normalized 0.0 to 1.0
-    lightLevel: Float,  // Normalized 0.0 to 1.0
+    lightLevel: Float,  // Normalized 0.0 to 1.0 (ratio/2)
+    accelerometerLevel: Float = 0f, // Normalized 0.0 to 1.0 (ratio/2)
     backgroundColor: Color = ChartBackground,
     historySize: Int = 100,
     showMotion: Boolean = true,
     showAudio: Boolean = true,
     showLight: Boolean = true,
+    showAccelerometer: Boolean = false,
     motionThresholdFraction: Float? = null,
-    audioThresholdFraction: Float? = null
+    audioThresholdFraction: Float? = null,
+    lightThresholdFraction: Float? = null,
+    accelerometerThresholdFraction: Float? = null
 ) {
     val motionHistory = remember { mutableStateListOf<Float>().apply { repeat(historySize) { add(0f) } } }
     val audioHistory = remember { mutableStateListOf<Float>().apply { repeat(historySize) { add(0f) } } }
     val lightHistory = remember { mutableStateListOf<Float>().apply { repeat(historySize) { add(0f) } } }
+    val accelerometerHistory = remember { mutableStateListOf<Float>().apply { repeat(historySize) { add(0f) } } }
 
     // Update history when new data arrives
-    LaunchedEffect(motionLevel, audioLevel, lightLevel, showMotion, showAudio, showLight) {
+    LaunchedEffect(
+        motionLevel,
+        audioLevel,
+        lightLevel,
+        accelerometerLevel,
+        showMotion,
+        showAudio,
+        showLight,
+        showAccelerometer
+    ) {
         motionHistory.add(motionLevel / 100f)
         if (motionHistory.size > historySize) motionHistory.removeAt(0)
 
@@ -64,19 +78,23 @@ fun PixelPerfectDashboard(
 
         lightHistory.add(lightLevel)
         if (lightHistory.size > historySize) lightHistory.removeAt(0)
+
+        accelerometerHistory.add(accelerometerLevel)
+        if (accelerometerHistory.size > historySize) accelerometerHistory.removeAt(0)
     }
 
     Canvas(modifier = modifier.background(backgroundColor)) {
         val width = size.width
         val height = size.height
         val barWidth = width / historySize
-        val visibleSections = listOf(showMotion, showAudio, showLight).count { it }.coerceAtLeast(1)
+        val visibleSections = listOf(showMotion, showAudio, showLight, showAccelerometer).count { it }.coerceAtLeast(1)
         val sectionHeight = height / visibleSections
 
         // Colors
         val motionColor = ChartYellow
         val audioColor = ChartBlue
         val lightColor = ChartGreen
+        val accelerometerColor = ChartPurple
         val thresholdColor = Color.White.copy(alpha = 0.85f)
         val thresholdDash = PathEffect.dashPathEffect(floatArrayOf(6f, 4f), 0f)
         var sectionIndex = 0
@@ -143,6 +161,41 @@ fun PixelPerfectDashboard(
                     size = Size(barWidth, h)
                 )
             }
+            lightThresholdFraction?.let { fraction ->
+                val y = bottom - fraction.coerceIn(0f, 1f) * sectionHeight
+                drawLine(
+                    color = thresholdColor,
+                    start = Offset(0f, y),
+                    end = Offset(width, y),
+                    strokeWidth = 1.5f,
+                    pathEffect = thresholdDash
+                )
+            }
+            sectionIndex++
+        }
+
+        if (showAccelerometer) {
+            val top = sectionIndex * sectionHeight
+            val bottom = top + sectionHeight
+            accelerometerHistory.forEachIndexed { index, value ->
+                val x = index * barWidth
+                val h = value.coerceIn(0f, 1f) * sectionHeight
+                drawRect(
+                    color = accelerometerColor.copy(alpha = 0.8f),
+                    topLeft = Offset(x, bottom - h),
+                    size = Size(barWidth, h)
+                )
+            }
+            accelerometerThresholdFraction?.let { fraction ->
+                val y = bottom - fraction.coerceIn(0f, 1f) * sectionHeight
+                drawLine(
+                    color = thresholdColor,
+                    start = Offset(0f, y),
+                    end = Offset(width, y),
+                    strokeWidth = 1.5f,
+                    pathEffect = thresholdDash
+                )
+            }
         }
 
         // Draw Grid Lines
@@ -164,7 +217,11 @@ fun PixelPerfectDashboardPreview() {
                 .height(300.dp),
             motionLevel = 45f,
             audioLevel = 0.6f,
-            lightLevel = 0.3f
+            lightLevel = 0.3f,
+            accelerometerLevel = 0.4f,
+            showAccelerometer = true,
+            lightThresholdFraction = 0.5f,
+            accelerometerThresholdFraction = 0.5f
         )
     }
 }
