@@ -171,6 +171,9 @@ class MonitoringService : LifecycleService() {
     private var microphoneSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
     private var lightSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
     private var lightReferenceLux = 0f
+    private var pendingLightDeltaLux = 0f
+    private var pendingLightThresholdLux = SensorSensitivity.MIN_LIGHT_CHANGE_LUX
+    private var lightHoldJob: Job? = null
     private var useFrontCameraPref = false
 
     private fun updatePrefValues() {
@@ -191,10 +194,13 @@ class MonitoringService : LifecycleService() {
         useFrontCameraPref = prefs.getBoolean("use_front_camera", false)
         _motionThresholdPercent.value = SensorSensitivity.motionThresholdPercent(cameraSensitivityPercent)
         _audioThresholdRms.value = SensorSensitivity.audioThresholdRms(slowBaseline, microphoneSensitivityPercent)
-        _lightThresholdLux.value = SensorSensitivity.lightChangeThreshold(
+        pendingLightThresholdLux = SensorSensitivity.lightChangeThreshold(
             lightReferenceLux,
             lightSensitivityPercent
         )
+        if (lightHoldJob?.isActive != true) {
+            _lightThresholdLux.value = pendingLightThresholdLux
+        }
     }
 
     override fun onBind(intent: Intent): IBinder? {
@@ -409,6 +415,10 @@ class MonitoringService : LifecycleService() {
         uiSensorsJob = null
         sensorsJob?.cancel()
         sensorsJob = null
+        lightHoldJob?.cancel()
+        lightHoldJob = null
+        pendingLightDeltaLux = 0f
+        pendingLightThresholdLux = SensorSensitivity.MIN_LIGHT_CHANGE_LUX
         _lightDeltaLux.value = 0f
         lightReferenceLux = 0f
         _lightThresholdLux.value = SensorSensitivity.MIN_LIGHT_CHANGE_LUX
@@ -529,15 +539,27 @@ class MonitoringService : LifecycleService() {
         _lightLevel.value = sample.lux
         if (sample.triggered) {
             lightReferenceLux = sample.lux
-            _lightDeltaLux.value = 0f
-            _lightThresholdLux.value = SensorSensitivity.lightChangeThreshold(
+            pendingLightDeltaLux = 0f
+            pendingLightThresholdLux = SensorSensitivity.lightChangeThreshold(
                 sample.lux,
                 lightSensitivityPercent
             )
-        } else {
-            lightReferenceLux = sample.referenceLux
             _lightDeltaLux.value = sample.deltaLux
             _lightThresholdLux.value = sample.thresholdLux
+            lightHoldJob?.cancel()
+            lightHoldJob = serviceScope.launch {
+                delay(LIGHT_THRESHOLD_HOLD_MS)
+                _lightDeltaLux.value = pendingLightDeltaLux
+                _lightThresholdLux.value = pendingLightThresholdLux
+            }
+        } else {
+            lightReferenceLux = sample.referenceLux
+            pendingLightDeltaLux = sample.deltaLux
+            pendingLightThresholdLux = sample.thresholdLux
+            if (lightHoldJob?.isActive != true) {
+                _lightDeltaLux.value = sample.deltaLux
+                _lightThresholdLux.value = sample.thresholdLux
+            }
         }
     }
 
@@ -785,5 +807,6 @@ class MonitoringService : LifecycleService() {
         const val CHANNEL_ID = "monitoring_channel"
         const val ACTION_STOP_SERVICE = "org.havenapp.neruppu.STOP_SERVICE"
         private const val ACCELEROMETER_UI_UPDATE_MS = 100L
+        private const val LIGHT_THRESHOLD_HOLD_MS = 1_000L
     }
 }

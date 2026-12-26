@@ -26,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.havenapp.neruppu.data.camera.CameraManager
+import org.havenapp.neruppu.data.sensors.LightSample
 import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.model.SensorType
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
@@ -167,6 +168,42 @@ class MonitoringServiceTest {
 
         assertEquals(12f, service.motionThresholdPercent.value, 0.01f)
         assertEquals(300f, service.audioThresholdRms.value, 0.01f)
+    }
+
+    @Test
+    fun `TC-SVC-LIGHT-01 Triggered light sample stays visible as threshold reached`() = runTest(testDispatcher) {
+        val applyLightSample = MonitoringService::class.java
+            .getDeclaredMethod("applyLightSample", LightSample::class.java)
+            .apply { isAccessible = true }
+
+        applyLightSample.invoke(
+            service,
+            LightSample(
+                lux = 30f,
+                referenceLux = 10f,
+                thresholdLux = 2f,
+                deltaLux = 20f,
+                triggered = true
+            )
+        )
+
+        assertEquals(30f, service.lightLevel.value, 0.01f)
+        assertEquals(20f, service.lightDeltaLux.value, 0.01f)
+        assertEquals(2f, service.lightThresholdLux.value, 0.01f)
+        assertTrue(service.lightDeltaLux.value / service.lightThresholdLux.value >= 1f)
+
+        // A following sub-threshold sample must not erase the held Threshold reached display.
+        applyLightSample.invoke(
+            service,
+            LightSample(
+                lux = 31f,
+                referenceLux = 30f,
+                thresholdLux = 3.6f,
+                deltaLux = 1f,
+                triggered = false
+            )
+        )
+        assertTrue(service.lightDeltaLux.value / service.lightThresholdLux.value >= 1f)
     }
 
     @Test
