@@ -322,7 +322,7 @@ fun SettingsScreen(
                         SettingRow(
                             icon = Icons.Default.CameraAlt,
                             label = "Motion detection",
-                            subLabel = "CameraX analysis",
+                            subLabel = "Detects movement in camera view",
                             checked = motionEnabled,
                             onCheckedChange = onMotionToggle
                         )

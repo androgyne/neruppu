@@ -1224,7 +1224,7 @@ fun EventItem(
             }
 
             val detailMeta = when(event.sensorType) {
-                SensorType.CAMERA_MOTION -> "High confidence motion detected via CameraX analysis."
+                SensorType.CAMERA_MOTION -> "Camera detected significant movement."
                 SensorType.MICROPHONE -> "Sound level exceeded threshold."
                 SensorType.LIGHT -> "Ambient light shifted significantly."
                 SensorType.ACCELEROMETER -> "Physical movement detected by accelerometer."
