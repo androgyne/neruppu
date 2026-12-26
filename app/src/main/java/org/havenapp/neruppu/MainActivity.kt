@@ -62,6 +62,7 @@ import org.havenapp.neruppu.domain.repository.MediaStorageRepository
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
 import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.PhotoCaptureScope
+import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.service.MonitoringService
 import org.havenapp.neruppu.ui.features.dashboard.DashboardScreen
 import org.havenapp.neruppu.ui.features.logs.LogsScreen
@@ -233,7 +234,11 @@ class MainActivity : ComponentActivity() {
         var lightEnabled by remember { mutableStateOf(prefs.getBoolean("light_enabled", false)) }
         var cameraSensitivityPercent by remember { mutableIntStateOf(prefs.getInt("camera_sensitivity_percent", 50)) }
         var microphoneSensitivityPercent by remember { mutableIntStateOf(prefs.getInt("microphone_sensitivity_percent", 50)) }
-        var pushAlerts by remember { mutableStateOf(prefs.getBoolean("push_alerts", true)) }
+        var localNotifications by remember {
+            mutableStateOf(
+                prefs.getBoolean("local_notifications", prefs.getBoolean("push_alerts", true))
+            )
+        }
         var savePhotos by remember { mutableStateOf(prefs.getBoolean("save_photos", true)) }
         var cameraLensMode by remember {
             mutableStateOf(prefs.getString("camera_lens_mode", CameraLensOption.MODE_AUTO) ?: CameraLensOption.MODE_AUTO)
@@ -258,6 +263,13 @@ class MainActivity : ComponentActivity() {
             mutableStateOf(
                 PhotoCaptureScope.normalize(
                     prefs.getString(PhotoCaptureScope.PREF_KEY, PhotoCaptureScope.DEFAULT)
+                )
+            )
+        }
+        var videoDurationSeconds by remember {
+            mutableStateOf(
+                VideoDuration.sanitize(
+                    prefs.getInt("video_duration_seconds", VideoDuration.DEFAULT_SECONDS)
                 )
             )
         }
@@ -425,10 +437,13 @@ class MainActivity : ComponentActivity() {
                                 microphoneSensitivityPercent = it
                                 prefs.edit().putInt("microphone_sensitivity_percent", it).apply()
                             },
-                            pushAlerts = pushAlerts,
-                            onPushAlertsToggle = {
-                                pushAlerts = it
-                                prefs.edit().putBoolean("push_alerts", it).apply()
+                            localNotifications = localNotifications,
+                            onLocalNotificationsToggle = {
+                                localNotifications = it
+                                prefs.edit()
+                                    .putBoolean("local_notifications", it)
+                                    .remove("push_alerts")
+                                    .apply()
                             },
                             savePhotos = savePhotos,
                             onSavePhotosToggle = {
@@ -527,7 +542,13 @@ class MainActivity : ComponentActivity() {
                                     }.getOrDefault(storageUsedBytes)
                                 }
                             },
-                            storageUsedBytes = storageUsedBytes
+                            storageUsedBytes = storageUsedBytes,
+                            videoDurationSeconds = videoDurationSeconds,
+                            onVideoDurationChange = { seconds ->
+                                val sanitized = VideoDuration.sanitize(seconds)
+                                videoDurationSeconds = sanitized
+                                prefs.edit().putInt("video_duration_seconds", sanitized).apply()
+                            }
                         )
                     }
                 }

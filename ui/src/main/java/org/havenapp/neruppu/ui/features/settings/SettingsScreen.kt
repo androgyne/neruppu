@@ -119,6 +119,7 @@ import org.havenapp.neruppu.domain.model.SensorCapabilities
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
 import org.havenapp.neruppu.domain.util.PhotoCaptureScope
 import org.havenapp.neruppu.domain.util.MediaStorageLimit
+import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.ui.components.ScreenHeader
 import org.havenapp.neruppu.ui.components.SensorCard
 import kotlin.math.roundToInt
@@ -138,8 +139,8 @@ fun SettingsScreen(
     onCameraSensitivityChange: (Int) -> Unit,
     microphoneSensitivityPercent: Int,
     onMicrophoneSensitivityChange: (Int) -> Unit,
-    pushAlerts: Boolean,
-    onPushAlertsToggle: (Boolean) -> Unit,
+    localNotifications: Boolean,
+    onLocalNotificationsToggle: (Boolean) -> Unit,
     savePhotos: Boolean,
     onSavePhotosToggle: (Boolean) -> Unit,
     photoCaptureScope: String = PhotoCaptureScope.MOTION_ONLY,
@@ -149,6 +150,8 @@ fun SettingsScreen(
     onCameraLensModeChange: (String) -> Unit = {},
     saveVideos: Boolean = true,
     onSaveVideosToggle: (Boolean) -> Unit = {},
+    videoDurationSeconds: Int = VideoDuration.DEFAULT_SECONDS,
+    onVideoDurationChange: (Int) -> Unit = {},
     preRollEnabled: Boolean = false,
     onPreRollToggle: (Boolean) -> Unit = {},
     flashOnAlert: Boolean = false,
@@ -463,25 +466,87 @@ fun SettingsScreen(
                 SettingsList {
                     SettingRow(
                         icon = Icons.Default.Notifications,
-                        label = "Push alerts",
-                        subLabel = "On every event",
-                        checked = pushAlerts,
-                        onCheckedChange = onPushAlertsToggle
+                        label = "Local notifications",
+                        subLabel = "Notify this phone for every event",
+                        checked = localNotifications,
+                        onCheckedChange = onLocalNotificationsToggle
                     )
                     SettingRow(
                         icon = Icons.Default.Photo,
                         label = "Save photos",
-                        subLabel = "Capture a photo on selected events",
+                        subLabel = if (photoCaptureScope == PhotoCaptureScope.ALL_EVENTS) "Capture a photo on every event" else "On motion event",
                         checked = savePhotos,
                         onCheckedChange = onSavePhotosToggle
                     )
                     SettingRow(
                         icon = Icons.Default.Videocam,
                         label = "Save videos",
-                        subLabel = if (preRollEnabled) "10 s after trigger · pre-record adds 2 s before" else "10 s clip with sound on motion",
+                        subLabel = if (preRollEnabled) "${videoDurationSeconds} s after trigger · pre-record adds 2 s before" else "${videoDurationSeconds} s clip with sound on motion event",
                         checked = saveVideos,
                         onCheckedChange = onSaveVideosToggle
                     )
+                }
+
+                if (saveVideos) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(BackgroundSecondary, RoundedCornerShape(12.dp))
+                            .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp))
+                            .padding(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Videocam,
+                                contentDescription = null,
+                                tint = TextSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Video clip length",
+                                    color = TextPrimary,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Estimated size: ${VideoDuration.estimatedSizeLabel(videoDurationSeconds)}",
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            VideoDuration.PRESETS_SECONDS.forEach { seconds ->
+                                val selected = videoDurationSeconds == seconds
+                                Surface(
+                                    onClick = { onVideoDurationChange(seconds) },
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = if (selected) NeruppuOrange else Color.Transparent,
+                                    border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, BorderTertiary),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = VideoDuration.label(seconds),
+                                        color = if (selected) Color.White else TextPrimary,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        maxLines = 1,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Column(
@@ -1423,8 +1488,8 @@ fun SettingsScreenPreview() {
             onCameraSensitivityChange = {},
             microphoneSensitivityPercent = 50,
             onMicrophoneSensitivityChange = {},
-            pushAlerts = true,
-            onPushAlertsToggle = {},
+            localNotifications = true,
+            onLocalNotificationsToggle = {},
             savePhotos = true,
             onSavePhotosToggle = {}
         )

@@ -74,6 +74,7 @@ import org.havenapp.neruppu.domain.usecase.HandleSensorEventUseCase
 import org.havenapp.neruppu.domain.usecase.AttachAudioToEventUseCase
 import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.SensorSensitivity
+import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.worker.EventNotificationWorker
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -188,7 +189,7 @@ class MonitoringService : LifecycleService() {
                     updatePrefValues()
                     syncHeartbeatJob(forceRestart = true)
                 }
-                "save_videos", "preroll_enabled" -> {
+                "save_videos", "preroll_enabled", "video_duration_seconds", "local_notifications", "push_alerts" -> {
                     Log.d("MonitoringService", "Prefs changed ($key), updating values...")
                     updatePrefValues()
                     cameraManager.setPreRollActive(shouldPreRoll())
@@ -211,6 +212,8 @@ class MonitoringService : LifecycleService() {
     private var photoCaptureScopePref = PhotoCaptureScope.DEFAULT
     private var cameraSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
     private var microphoneSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
+    private var localNotificationsEnabledPref = true
+    private var videoDurationSecondsPref = VideoDuration.DEFAULT_SECONDS
     private var useFrontCameraPref = false
     private var lensModePref = CameraLensOption.MODE_AUTO
     private var cooldownSecondsPref = 30
@@ -253,6 +256,13 @@ class MonitoringService : LifecycleService() {
             "microphone_sensitivity_percent",
             SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
         ).coerceIn(0, 100)
+        localNotificationsEnabledPref = prefs.getBoolean(
+            "local_notifications",
+            prefs.getBoolean("push_alerts", true)
+        )
+        videoDurationSecondsPref = VideoDuration.sanitize(
+            prefs.getInt("video_duration_seconds", VideoDuration.DEFAULT_SECONDS)
+        )
         useFrontCameraPref = prefs.getBoolean("use_front_camera", false)
         lensModePref = prefs.getString("camera_lens_mode", CameraLensOption.MODE_AUTO) ?: CameraLensOption.MODE_AUTO
         cameraManager.setLensPreference(lensModePref)
@@ -1122,21 +1132,23 @@ class MonitoringService : LifecycleService() {
             Log.e("MonitoringService", "UseCase failed", result.exceptionOrNull())
         }
 
-        // Schedule deferred notification via WorkManager (Best Practice)
-        val workData = Data.Builder()
-            .putString("event_type", type.name)
-            .putString("description", description)
-            .build()
+        if (localNotificationsEnabledPref) {
+            // Schedule deferred notification via WorkManager (Best Practice)
+            val workData = Data.Builder()
+                .putString("event_type", type.name)
+                .putString("description", description)
+                .build()
 
-        val notificationWork = OneTimeWorkRequestBuilder<EventNotificationWorker>()
-            .setInputData(workData)
-            .build()
+            val notificationWork = OneTimeWorkRequestBuilder<EventNotificationWorker>()
+                .setInputData(workData)
+                .build()
 
-        WorkManager.getInstance(this).enqueueUniqueWork(
-            "security_notification",
-            androidx.work.ExistingWorkPolicy.REPLACE,
-            notificationWork
-        )
+            WorkManager.getInstance(this).enqueueUniqueWork(
+                "security_notification",
+                androidx.work.ExistingWorkPolicy.REPLACE,
+                notificationWork
+            )
+        }
 
         if (id > 0 && type == SensorType.CAMERA_MOTION && saveVideosPref) {
             captureVideoForEvent(id, eventElapsedMs)
@@ -1181,28 +1193,32 @@ class MonitoringService : LifecycleService() {
         eventId: Long,
         eventElapsedMs: Long = SystemClock.elapsedRealtime()
     ) {
+        val durationMs = VideoDuration.durationMs(videoDurationSecondsPref)
         val usePreRoll = preRollEnabledPref && saveVideosPref
         if (usePreRoll) {
-            Log.d("MonitoringService", "Capturing 2s pre-roll + 10s clip for event $eventId")
+            Log.d(
+                "MonitoringService",
+                "Capturing 2s pre-roll + ${durationMs / 1000}s clip for event $eventId"
+            )
         } else {
             Log.d(
                 "MonitoringService",
-                "Recording ${CameraManager.VIDEO_DURATION_MS / 1000}s video clip for event $eventId"
+                "Recording ${durationMs / 1000}s video clip for event $eventId"
             )
             // Release AudioRecord before MediaRecorder starts capturing audio for the clip.
             microphoneJob?.cancel()
             microphoneJob = null
-            delay(400)
         }
         try {
+            delay(400)
             val videoFile = if (usePreRoll) {
                 cameraManager.capturePreRollClip(
                     eventElapsedMs,
                     CameraManager.PRE_ROLL_MS,
-                    CameraManager.VIDEO_DURATION_MS
+                    durationMs
                 )
             } else {
-                cameraManager.recordVideo(CameraManager.VIDEO_DURATION_MS)
+                cameraManager.recordVideo(durationMs)
             }
             if (videoFile != null) {
                 sensorRepository.updateEventVideo(eventId, videoFile.absolutePath)

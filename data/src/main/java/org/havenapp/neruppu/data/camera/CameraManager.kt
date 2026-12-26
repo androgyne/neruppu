@@ -694,10 +694,11 @@ class CameraManager(private val context: Context) {
                 val recorder = Recorder.Builder()
                     .setQualitySelector(
                         QualitySelector.from(
-                            Quality.SD,
-                            FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
+                            Quality.HD,
+                            FallbackStrategy.lowerQualityOrHigherThan(Quality.HD)
                         )
                     )
+                    .setTargetVideoEncodingBitRate(VIDEO_TARGET_BITRATE_BPS)
                     .build()
                 videoCapture = VideoCapture.withOutput(recorder)
                 useCases.add(videoCapture!!)
@@ -829,5 +830,6 @@ class CameraManager(private val context: Context) {
         const val VIDEO_DURATION_MS = 10_000L
         const val PRE_ROLL_MS = 2_000L
         private const val PRE_ROLL_SEGMENT_MS = 60_000L
+        const val VIDEO_TARGET_BITRATE_BPS = 1_500_000
     }
 }
