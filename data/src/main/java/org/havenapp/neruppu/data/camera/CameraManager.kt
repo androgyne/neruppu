@@ -152,13 +152,19 @@ class CameraManager(private val context: Context) {
             val recording = pendingRecording.start(ContextCompat.getMainExecutor(context)) { event ->
                 if (event is VideoRecordEvent.Finalize) {
                     activeRecording = null
-                    if (event.hasError()) {
+                    val durationLimitReached =
+                        event.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED
+                    if (event.hasError() && !durationLimitReached) {
                         Log.e("CameraManager", "VIDEO CAPTURE FAILED: ${event.error}", event.cause)
                         file.delete()
                         if (continuation.isActive) continuation.resume(null)
-                    } else {
+                    } else if (file.exists() && file.length() > 0) {
                         Log.i("CameraManager", "VIDEO SAVED: ${file.absolutePath}")
                         if (continuation.isActive) continuation.resume(file)
+                    } else {
+                        Log.e("CameraManager", "VIDEO CAPTURE FAILED: empty file (${event.error})")
+                        file.delete()
+                        if (continuation.isActive) continuation.resume(null)
                     }
                 }
             }
