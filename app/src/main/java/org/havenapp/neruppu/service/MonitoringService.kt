@@ -56,6 +56,7 @@ import org.havenapp.neruppu.domain.repository.MediaUploadRepository
 import org.havenapp.neruppu.domain.repository.SensorRepository
 import org.havenapp.neruppu.domain.usecase.HandleSensorEventUseCase
 import org.havenapp.neruppu.domain.usecase.AttachAudioToEventUseCase
+import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.worker.EventNotificationWorker
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -139,7 +140,7 @@ class MonitoringService : LifecycleService() {
                     updatePrefValues()
                     if (key == "audio_threshold") startMicrophoneMonitoring()
                 }
-                "save_videos" -> {
+                "save_videos", "video_duration_seconds" -> {
                     Log.d("MonitoringService", "Prefs changed ($key), updating values...")
                     updatePrefValues()
                 }
@@ -149,6 +150,7 @@ class MonitoringService : LifecycleService() {
 
     private var savePhotosPref = true
     private var saveVideosPref = true
+    private var videoDurationSecondsPref = VideoDuration.DEFAULT_SECONDS
     private var sensitivityPref = 15f
     private var useFrontCameraPref = false
     private var audioThresholdPref = 200f
@@ -157,6 +159,9 @@ class MonitoringService : LifecycleService() {
         val prefs = getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
         savePhotosPref = prefs.getBoolean("save_photos", true)
         saveVideosPref = prefs.getBoolean("save_videos", true)
+        videoDurationSecondsPref = VideoDuration.sanitize(
+            prefs.getInt("video_duration_seconds", VideoDuration.DEFAULT_SECONDS)
+        )
         sensitivityPref = prefs.getFloat("motion_sensitivity", 15f)
         useFrontCameraPref = prefs.getBoolean("use_front_camera", false)
         audioThresholdPref = prefs.getFloat("audio_threshold", 200f)
@@ -642,16 +647,17 @@ class MonitoringService : LifecycleService() {
     }
 
     private suspend fun captureVideoForEvent(eventId: Long) {
+        val durationMs = VideoDuration.durationMs(videoDurationSecondsPref)
         Log.d(
             "MonitoringService",
-            "Recording ${CameraManager.VIDEO_DURATION_MS / 1000}s video clip for event $eventId"
+            "Recording ${durationMs / 1000}s video clip for event $eventId"
         )
         // Release AudioRecord before MediaRecorder starts capturing audio for the clip.
         microphoneJob?.cancel()
         microphoneJob = null
         try {
             delay(400)
-            val videoFile = cameraManager.recordVideo(CameraManager.VIDEO_DURATION_MS)
+            val videoFile = cameraManager.recordVideo(durationMs)
             if (videoFile != null) {
                 sensorRepository.updateEventVideo(eventId, videoFile.absolutePath)
                 Log.i("MonitoringService", "VIDEO CLIP CAPTURED: ${videoFile.absolutePath}")

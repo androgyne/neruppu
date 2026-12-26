@@ -50,6 +50,7 @@ import org.havenapp.neruppu.core.ui.theme.NeruppuOrange
 import org.havenapp.neruppu.core.ui.theme.NeruppuTheme
 import org.havenapp.neruppu.core.ui.theme.TextPrimary
 import org.havenapp.neruppu.core.ui.theme.TextSecondary
+import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.service.MonitoringService
 import org.havenapp.neruppu.ui.features.dashboard.DashboardScreen
 import org.havenapp.neruppu.ui.features.logs.LogsScreen
@@ -195,6 +196,13 @@ class MainActivity : ComponentActivity() {
         var pushAlerts by remember { mutableStateOf(prefs.getBoolean("push_alerts", true)) }
         var savePhotos by remember { mutableStateOf(prefs.getBoolean("save_photos", true)) }
         var saveVideos by remember { mutableStateOf(prefs.getBoolean("save_videos", true)) }
+        var videoDurationSeconds by remember {
+            mutableStateOf(
+                VideoDuration.sanitize(
+                    prefs.getInt("video_duration_seconds", VideoDuration.DEFAULT_SECONDS)
+                )
+            )
+        }
         var useFrontCamera by remember { mutableStateOf(prefs.getBoolean("use_front_camera", false)) }
 
         Scaffold(
@@ -342,6 +350,12 @@ class MainActivity : ComponentActivity() {
                             onSaveVideosToggle = {
                                 saveVideos = it
                                 prefs.edit().putBoolean("save_videos", it).apply()
+                            },
+                            videoDurationSeconds = videoDurationSeconds,
+                            onVideoDurationChange = { seconds ->
+                                val sanitized = VideoDuration.sanitize(seconds)
+                                videoDurationSeconds = sanitized
+                                prefs.edit().putInt("video_duration_seconds", sanitized).apply()
                             }
                         )
                     }
