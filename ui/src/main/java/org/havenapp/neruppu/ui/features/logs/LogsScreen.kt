@@ -236,7 +236,7 @@ fun LogsScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = BackgroundPrimary,
+        containerColor = Neruppu.colors.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) {
         Column(
@@ -249,7 +249,7 @@ fun LogsScreen(
                     Icon(
                         Icons.Default.DeleteSweep,
                         contentDescription = "Clear all",
-                        tint = TextSecondary,
+                        tint = Neruppu.colors.textSecondary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -336,7 +336,7 @@ fun LogsScreen(
                     if (loadState.refresh is LoadState.Loading) {
                         item {
                             Box(Modifier.fillParentMaxSize(), Alignment.Center) {
-                                CircularProgressIndicator(color = NeruppuOrange)
+                                CircularProgressIndicator(color = Neruppu.colors.orange)
                             }
                         }
                     } else if (itemCount == 0) {
@@ -351,21 +351,21 @@ fun LogsScreen(
                                 Icon(
                                     painter = painterResource(id = R.drawable.neruppu_brand_logo),
                                     contentDescription = null,
-                                    tint = BorderTertiary,
+                                    tint = Neruppu.colors.border,
                                     modifier = Modifier.size(100.dp)
                                 )
                                 Spacer(modifier = Modifier.height(24.dp))
                                 Text(
                                     "No events recorded",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = TextPrimary,
+                                    color = Neruppu.colors.textPrimary,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     "When sensors are triggered during monitoring, events will be listed here.",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = TextSecondary,
+                                    color = Neruppu.colors.textSecondary,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     lineHeight = 20.sp
                                 )
@@ -418,16 +418,16 @@ private fun EvidenceSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = { selectedUris = emptySet() }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear selection", tint = TextPrimary)
+                        Icon(Icons.Default.Close, contentDescription = "Clear selection", tint = Neruppu.colors.textPrimary)
                     }
                     Text(
                         text = "${selectedItems.size} selected",
                         modifier = Modifier.weight(1f),
-                        color = TextPrimary,
+                        color = Neruppu.colors.textPrimary,
                         fontWeight = FontWeight.SemiBold
                     )
                     TextButton(onClick = { selectedUris = evidence.map { it.uri }.toSet() }) {
-                        Text("All", color = NeruppuOrange)
+                        Text("All", color = Neruppu.colors.orange)
                     }
                 }
                 Row(
@@ -453,7 +453,7 @@ private fun EvidenceSection(
                     OutlinedButton(
                         onClick = { pendingDelete = selectedItems },
                         modifier = Modifier.weight(1f)
-                    ) { Text("Delete", color = NeruppuRed) }
+                    ) { Text("Delete", color = Neruppu.colors.red) }
                 }
             }
         } else {
@@ -481,21 +481,21 @@ private fun EvidenceSection(
                 Icon(
                     imageVector = Icons.Default.Videocam,
                     contentDescription = null,
-                    tint = BorderTertiary,
+                    tint = Neruppu.colors.border,
                     modifier = Modifier.size(72.dp)
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = "No evidence captured yet",
                     style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary,
+                    color = Neruppu.colors.textPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Photos and video clips from events will appear here.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
+                    color = Neruppu.colors.textSecondary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
             }
@@ -562,15 +562,15 @@ private fun EvidenceSection(
                         selectedUris = emptySet()
                         pendingDelete = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeruppuRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = Neruppu.colors.red)
                 ) { Text("Delete", fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) {
-                    Text("Cancel", color = TextSecondary)
+                    Text("Cancel", color = Neruppu.colors.textSecondary)
                 }
             },
-            containerColor = Color.White,
+            containerColor = Neruppu.colors.surfaceElevated,
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -593,7 +593,7 @@ private fun EvidenceTile(
             .clip(shape)
             .background(Color(0xFF20242C))
             .then(
-                if (selected) Modifier.border(2.dp, NeruppuOrange, shape) else Modifier
+                if (selected) Modifier.border(2.dp, Neruppu.colors.orange, shape) else Modifier
             )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
@@ -634,13 +634,13 @@ private fun EvidenceTile(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .fillMaxSize()
-                    .background(NeruppuOrange.copy(alpha = 0.18f)),
+                    .background(Neruppu.colors.orange.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = "Selected",
-                    tint = NeruppuOrange,
+                    tint = Neruppu.colors.orange,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(6.dp)
@@ -715,7 +715,7 @@ private fun EvidenceViewer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(Neruppu.colors.mediaBackground)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -912,7 +912,7 @@ private fun EvidenceVideoPlayer(
     }
 
     Box(
-        modifier = modifier.background(Color.Black),
+        modifier = modifier.background(Neruppu.colors.mediaBackground),
         contentAlignment = Alignment.Center
     ) {
         AndroidView(
@@ -971,8 +971,8 @@ fun EventTag(text: String, active: Boolean = false, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        color = if (active) NeruppuOrange else Color.Transparent,
-        border = if (active) null else BorderStroke(1.dp, BorderTertiary),
+        color = if (active) Neruppu.colors.orange else Color.Transparent,
+        border = if (active) null else BorderStroke(1.dp, Neruppu.colors.border),
         modifier = Modifier.height(36.dp)
     ) {
         Row(
@@ -981,7 +981,7 @@ fun EventTag(text: String, active: Boolean = false, onClick: () -> Unit) {
         ) {
             Text(
                 text = text,
-                color = if (active) Color.White else TextSecondary,
+                color = if (active) Neruppu.colors.onOrange else Neruppu.colors.textSecondary,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
             )
@@ -1000,24 +1000,24 @@ fun EventItem(
     val context = LocalContext.current
     val timeFormatter = remember(context) { android.text.format.DateFormat.getTimeFormat(context) }
     val (color, icon) = when (event.sensorType) {
-        SensorType.CAMERA_MOTION -> NeruppuOrange to Icons.Default.CameraAlt
-        SensorType.MICROPHONE -> NeruppuBlue to Icons.Default.Mic
-        SensorType.LIGHT -> NeruppuAmber to Icons.Default.WbSunny
-        SensorType.ACCELEROMETER -> NeruppuGreen to Icons.AutoMirrored.Filled.DirectionsRun
-        SensorType.WIFI -> NeruppuBlue to Icons.Default.WifiOff
-        SensorType.POWER -> NeruppuAmber to Icons.Default.PowerOff
-        SensorType.BATTERY -> NeruppuRed to Icons.Default.BatteryAlert
-        SensorType.HEARTBEAT -> NeruppuGreen to Icons.Default.Favorite
-        SensorType.MONITORING_START -> NeruppuGreen to Icons.Default.PlayArrow
-        SensorType.MONITORING_STOP -> NeruppuAmber to Icons.Default.Stop
-        else -> NeruppuGreen to Icons.Default.OpenWith
+        SensorType.CAMERA_MOTION -> Neruppu.colors.orange to Icons.Default.CameraAlt
+        SensorType.MICROPHONE -> Neruppu.colors.blue to Icons.Default.Mic
+        SensorType.LIGHT -> Neruppu.colors.amber to Icons.Default.WbSunny
+        SensorType.ACCELEROMETER -> Neruppu.colors.green to Icons.AutoMirrored.Filled.DirectionsRun
+        SensorType.WIFI -> Neruppu.colors.blue to Icons.Default.WifiOff
+        SensorType.POWER -> Neruppu.colors.amber to Icons.Default.PowerOff
+        SensorType.BATTERY -> Neruppu.colors.red to Icons.Default.BatteryAlert
+        SensorType.HEARTBEAT -> Neruppu.colors.green to Icons.Default.Favorite
+        SensorType.MONITORING_START -> Neruppu.colors.green to Icons.Default.PlayArrow
+        SensorType.MONITORING_STOP -> Neruppu.colors.amber to Icons.Default.Stop
+        else -> Neruppu.colors.green to Icons.Default.OpenWith
     }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(BackgroundSecondary, RoundedCornerShape(12.dp))
-            .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp))
+            .background(Neruppu.colors.surface, RoundedCornerShape(12.dp))
+            .border(0.5.dp, Neruppu.colors.border, RoundedCornerShape(12.dp))
             .clickable { expanded = !expanded }
             .animateContentSize()
     ) {
@@ -1058,7 +1058,7 @@ fun EventItem(
                         SensorType.MONITORING_STOP -> "Monitoring stopped"
                         else -> event.sensorType.name
                     },
-                    color = TextPrimary,
+                    color = Neruppu.colors.textPrimary,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium
                 )
@@ -1066,24 +1066,24 @@ fun EventItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = timeFormatter.format(java.util.Date.from(event.timestamp)),
-                        color = TextSecondary,
+                        color = Neruppu.colors.textSecondary,
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     if (event.mediaUri != null) {
-                        IconIndicator(Icons.Default.Image, NeruppuOrange)
+                        IconIndicator(Icons.Default.Image, Neruppu.colors.orange)
                     }
                     if (event.videoUri != null) {
-                        IconIndicator(Icons.Default.Videocam, NeruppuBlue)
+                        IconIndicator(Icons.Default.Videocam, Neruppu.colors.blue)
                     }
                     if (event.audioUri != null) {
-                        IconIndicator(Icons.Default.AudioFile, NeruppuBlue)
+                        IconIndicator(Icons.Default.AudioFile, Neruppu.colors.blue)
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                     when (event.uploadStatus) {
-                        UploadStatus.PENDING -> IconIndicator(Icons.Default.Schedule, NeruppuAmber)
-                        UploadStatus.UPLOADED -> IconIndicator(Icons.Default.CheckCircle, NeruppuGreen)
-                        UploadStatus.FAILED -> IconIndicator(Icons.Default.Error, NeruppuRed)
+                        UploadStatus.PENDING -> IconIndicator(Icons.Default.Schedule, Neruppu.colors.amber)
+                        UploadStatus.UPLOADED -> IconIndicator(Icons.Default.CheckCircle, Neruppu.colors.green)
+                        UploadStatus.FAILED -> IconIndicator(Icons.Default.Error, Neruppu.colors.red)
                         UploadStatus.LOCAL_ONLY -> Unit
                     }
                 }
@@ -1093,7 +1093,7 @@ fun EventItem(
                 Icon(
                     if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = null,
-                    tint = TextSecondary,
+                    tint = Neruppu.colors.textSecondary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -1112,7 +1112,7 @@ fun EventItem(
                         .fillMaxWidth()
                         .height(200.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Black),
+                        .background(Neruppu.colors.mediaBackground),
                     contentScale = ContentScale.Fit
                 )
                 Row(
@@ -1150,7 +1150,7 @@ fun EventItem(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(BackgroundSecondary, RoundedCornerShape(8.dp))
+                        .background(Neruppu.colors.surface, RoundedCornerShape(8.dp))
                         .clickable { showVideoViewer = true }
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
@@ -1171,7 +1171,7 @@ fun EventItem(
                             Icon(
                                 imageVector = Icons.Default.Videocam,
                                 contentDescription = null,
-                                tint = NeruppuBlue,
+                                tint = Neruppu.colors.blue,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -1192,7 +1192,7 @@ fun EventItem(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Video clip · Tap to play",
-                        color = TextSecondary,
+                        color = Neruppu.colors.textSecondary,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
@@ -1219,7 +1219,7 @@ fun EventItem(
             }
 
             if (event.sensorType == SensorType.MICROPHONE) {
-                Waveform(color = NeruppuBlue)
+                Waveform(color = Neruppu.colors.blue)
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
@@ -1236,34 +1236,34 @@ fun EventItem(
                 SensorType.MONITORING_STOP -> event.description
                 else -> "Sensor trigger event."
             }
-            Text(detailMeta, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+            Text(detailMeta, color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
 
             Column(modifier = Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (event.mediaUri != null || event.videoUri != null || event.audioUri != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (event.mediaUri != null) {
-                            Icon(Icons.Default.Image, null, modifier = Modifier.size(14.dp), tint = NeruppuOrange)
+                            Icon(Icons.Default.Image, null, modifier = Modifier.size(14.dp), tint = Neruppu.colors.orange)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Photo", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text("Photo", color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                         if (event.videoUri != null) {
-                            Icon(Icons.Default.Videocam, null, modifier = Modifier.size(14.dp), tint = NeruppuBlue)
+                            Icon(Icons.Default.Videocam, null, modifier = Modifier.size(14.dp), tint = Neruppu.colors.blue)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Video", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text("Video", color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                         if (event.audioUri != null) {
-                            Icon(Icons.Default.AudioFile, null, modifier = Modifier.size(14.dp), tint = NeruppuBlue)
+                            Icon(Icons.Default.AudioFile, null, modifier = Modifier.size(14.dp), tint = Neruppu.colors.blue)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Audio", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text("Audio", color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
                 when (event.uploadStatus) {
                     UploadStatus.PENDING -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Schedule, null, modifier = Modifier.size(14.dp), tint = NeruppuAmber)
+                            Icon(Icons.Default.Schedule, null, modifier = Modifier.size(14.dp), tint = Neruppu.colors.amber)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Pending upload", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text("Pending upload", color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     UploadStatus.UPLOADED -> {
@@ -1273,16 +1273,16 @@ fun EventItem(
                             else -> "Uploaded"
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CloudDone, null, modifier = Modifier.size(14.dp), tint = NeruppuGreen)
+                            Icon(Icons.Default.CloudDone, null, modifier = Modifier.size(14.dp), tint = Neruppu.colors.green)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(targetText, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text(targetText, color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     UploadStatus.FAILED -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Error, null, modifier = Modifier.size(14.dp), tint = NeruppuRed)
+                            Icon(Icons.Default.Error, null, modifier = Modifier.size(14.dp), tint = Neruppu.colors.red)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Upload failed", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text("Upload failed", color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     UploadStatus.LOCAL_ONLY -> Unit
@@ -1347,7 +1347,7 @@ fun AudioPlayer(uriString: String) {
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = Color(0xFFF0F0F0),
+                color = Neruppu.colors.surfaceMuted,
                 shape = RoundedCornerShape(24.dp)
             )
             .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1416,7 +1416,7 @@ fun AudioPlayer(uriString: String) {
             Icon(
                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                 contentDescription = null,
-                tint = Color(0xFF555555),
+                tint = Neruppu.colors.textSecondary,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -1433,9 +1433,9 @@ fun AudioPlayer(uriString: String) {
                 valueRange = 0f..(if (duration > 0) duration.toFloat() else 1f),
                 modifier = Modifier.fillMaxWidth().height(32.dp),
                 colors = SliderDefaults.colors(
-                    thumbColor = Color(0xFF075E54),
-                    activeTrackColor = Color(0xFF075E54),
-                    inactiveTrackColor = Color(0xFFCCCCCC)
+                    thumbColor = Neruppu.colors.green,
+                    activeTrackColor = Neruppu.colors.green,
+                    inactiveTrackColor = Neruppu.colors.border
                 )
             )
         }
@@ -1445,7 +1445,7 @@ fun AudioPlayer(uriString: String) {
         Text(
             text = formatTime(if (isPlaying) currentPosition else duration),
             fontSize = 11.sp,
-            color = Color(0xFF666666),
+            color = Neruppu.colors.textSecondary,
             modifier = Modifier.padding(end = 8.dp)
         )
     }
@@ -1469,7 +1469,7 @@ fun DeleteConfirmationDialog(
             Text(
                 "Clear all events and media?",
                 style = MaterialTheme.typography.headlineSmall,
-                color = TextPrimary
+                color = Neruppu.colors.textPrimary
             )
         },
         text = {
@@ -1477,19 +1477,19 @@ fun DeleteConfirmationDialog(
                 Text(
                     "This will permanently remove all recorded security events and their media files from this device.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    color = Neruppu.colors.textSecondary
                 )
                 Text(
                     "If a delete password is set, it must be verified before anything is removed.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextPrimary
+                    color = Neruppu.colors.textPrimary
                 )
             }
         },
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(containerColor = NeruppuRed),
+                colors = ButtonDefaults.buttonColors(containerColor = Neruppu.colors.red),
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text("Continue", fontWeight = FontWeight.Bold)
@@ -1497,10 +1497,10 @@ fun DeleteConfirmationDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextSecondary)
+                Text("Cancel", color = Neruppu.colors.textSecondary)
             }
         },
-        containerColor = Color.White,
+        containerColor = Neruppu.colors.surfaceElevated,
         shape = RoundedCornerShape(16.dp)
     )
 }
@@ -1519,7 +1519,7 @@ fun DeletePasswordDialog(
             Text(
                 "Verify delete password",
                 style = MaterialTheme.typography.headlineSmall,
-                color = TextPrimary
+                color = Neruppu.colors.textPrimary
             )
         },
         text = {
@@ -1527,25 +1527,25 @@ fun DeletePasswordDialog(
                 Text(
                     "Enter the delete password to remove all events and media files.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    color = Neruppu.colors.textSecondary
                 )
                 OutlinedTextField(
                     value = password,
                     onValueChange = onPasswordChange,
-                    label = { Text("Delete password", color = TextSecondary) },
+                    label = { Text("Delete password", color = Neruppu.colors.textSecondary) },
                     singleLine = true,
                     enabled = !isLoading,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
-                        cursorColor = NeruppuOrange,
-                        focusedBorderColor = NeruppuOrange,
-                        unfocusedBorderColor = BorderTertiary,
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White
+                        focusedTextColor = Neruppu.colors.textPrimary,
+                        unfocusedTextColor = Neruppu.colors.textPrimary,
+                        cursorColor = Neruppu.colors.orange,
+                        focusedBorderColor = Neruppu.colors.orange,
+                        unfocusedBorderColor = Neruppu.colors.border,
+                        unfocusedContainerColor = Neruppu.colors.surfaceElevated,
+                        focusedContainerColor = Neruppu.colors.surfaceElevated
                     )
                 )
             }
@@ -1554,13 +1554,13 @@ fun DeletePasswordDialog(
             Button(
                 onClick = onConfirm,
                 enabled = password.isNotBlank() && !isLoading,
-                colors = ButtonDefaults.buttonColors(containerColor = NeruppuOrange),
+                colors = ButtonDefaults.buttonColors(containerColor = Neruppu.colors.orange),
                 shape = RoundedCornerShape(8.dp)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
-                        color = Color.White,
+                        color = Neruppu.colors.onOrange,
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1573,10 +1573,10 @@ fun DeletePasswordDialog(
                 onClick = onDismiss,
                 enabled = !isLoading
             ) {
-                Text("Cancel", color = TextSecondary)
+                Text("Cancel", color = Neruppu.colors.textSecondary)
             }
         },
-        containerColor = Color.White,
+        containerColor = Neruppu.colors.surfaceElevated,
         shape = RoundedCornerShape(16.dp)
     )
 }
@@ -1605,19 +1605,19 @@ fun DeletedMediaPlaceholder(text: String) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFFF5F5F5), RoundedCornerShape(8.dp))
+            .background(Neruppu.colors.surfaceMuted, RoundedCornerShape(8.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Icon(
             imageVector = Icons.Default.CloudDone,
             contentDescription = null,
-            tint = TextSecondary,
+            tint = Neruppu.colors.textSecondary,
             modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = text,
-            color = TextSecondary,
+            color = Neruppu.colors.textSecondary,
             style = MaterialTheme.typography.bodySmall
         )
     }

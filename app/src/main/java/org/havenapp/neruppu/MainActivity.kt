@@ -50,11 +50,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import org.havenapp.neruppu.core.ui.theme.BackgroundSecondary
-import org.havenapp.neruppu.core.ui.theme.NeruppuOrange
-import org.havenapp.neruppu.core.ui.theme.NeruppuTheme
-import org.havenapp.neruppu.core.ui.theme.TextPrimary
-import org.havenapp.neruppu.core.ui.theme.TextSecondary
 import org.havenapp.neruppu.data.camera.CameraManager
 import org.havenapp.neruppu.domain.model.CameraLensOption
 import org.havenapp.neruppu.domain.model.SensorCapabilities
@@ -71,6 +66,7 @@ import org.havenapp.neruppu.ui.features.permission.PermissionScreen
 import org.havenapp.neruppu.ui.features.settings.SettingsScreen
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import org.havenapp.neruppu.core.ui.theme.*
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -315,7 +311,7 @@ class MainActivity : ComponentActivity() {
         Scaffold(
             bottomBar = {
                 NavigationBar(
-                    containerColor = BackgroundSecondary,
+                    containerColor = Neruppu.colors.surface,
                     modifier = Modifier.height(80.dp),
                     tonalElevation = 0.dp
                 ) {
@@ -325,11 +321,11 @@ class MainActivity : ComponentActivity() {
                         icon = { Icon(Icons.Default.Home, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_home), style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = TextPrimary,
-                            selectedTextColor = TextPrimary,
-                            unselectedIconColor = TextSecondary,
-                            unselectedTextColor = TextSecondary,
-                            indicatorColor = NeruppuOrange.copy(alpha = 0.1f)
+                            selectedIconColor = Neruppu.colors.textPrimary,
+                            selectedTextColor = Neruppu.colors.textPrimary,
+                            unselectedIconColor = Neruppu.colors.textSecondary,
+                            unselectedTextColor = Neruppu.colors.textSecondary,
+                            indicatorColor = Neruppu.colors.orange.copy(alpha = 0.1f)
                         )
                     )
                     NavigationBarItem(
@@ -338,11 +334,11 @@ class MainActivity : ComponentActivity() {
                         icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_events), style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = TextPrimary,
-                            selectedTextColor = TextPrimary,
-                            unselectedIconColor = TextSecondary,
-                            unselectedTextColor = TextSecondary,
-                            indicatorColor = NeruppuOrange.copy(alpha = 0.1f)
+                            selectedIconColor = Neruppu.colors.textPrimary,
+                            selectedTextColor = Neruppu.colors.textPrimary,
+                            unselectedIconColor = Neruppu.colors.textSecondary,
+                            unselectedTextColor = Neruppu.colors.textSecondary,
+                            indicatorColor = Neruppu.colors.orange.copy(alpha = 0.1f)
                         )
                     )
                     NavigationBarItem(
@@ -351,11 +347,11 @@ class MainActivity : ComponentActivity() {
                         icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = TextPrimary,
-                            selectedTextColor = TextPrimary,
-                            unselectedIconColor = TextSecondary,
-                            unselectedTextColor = TextSecondary,
-                            indicatorColor = NeruppuOrange.copy(alpha = 0.1f)
+                            selectedIconColor = Neruppu.colors.textPrimary,
+                            selectedTextColor = Neruppu.colors.textPrimary,
+                            unselectedIconColor = Neruppu.colors.textSecondary,
+                            unselectedTextColor = Neruppu.colors.textSecondary,
+                            indicatorColor = Neruppu.colors.orange.copy(alpha = 0.1f)
                         )
                     )
                 }
@@ -410,7 +406,7 @@ class MainActivity : ComponentActivity() {
                             )
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = NeruppuOrange)
+                                CircularProgressIndicator(color = Neruppu.colors.orange)
                             }
                         }
                     }

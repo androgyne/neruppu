@@ -105,7 +105,7 @@ fun IntegrationConfigPopup(
                     IntegrationType.NTFY -> "ntfy alerts"
                 },
                 style = MaterialTheme.typography.headlineSmall,
-                color = TextPrimary
+                color = Neruppu.colors.textPrimary
             )
         },
         text = {
@@ -126,8 +126,8 @@ fun IntegrationConfigPopup(
                             onClick = ntfyExtras.onGenerateTopic,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, NeruppuOrange),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = NeruppuOrange)
+                            border = BorderStroke(1.dp, Neruppu.colors.orange),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Neruppu.colors.orange)
                         ) {
                             Text("Generate random topic", fontWeight = FontWeight.SemiBold)
                         }
@@ -136,15 +136,15 @@ fun IntegrationConfigPopup(
                             enabled = ntfyExtras.canCopyTopic,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, NeruppuOrange),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = NeruppuOrange)
+                            border = BorderStroke(1.dp, Neruppu.colors.orange),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Neruppu.colors.orange)
                         ) {
                             Text("Copy topic", fontWeight = FontWeight.SemiBold)
                         }
                     }
                     Text(
                         text = NtfyConfig.TOPIC_HELP,
-                        color = TextSecondary,
+                        color = Neruppu.colors.textSecondary,
                         style = MaterialTheme.typography.bodySmall,
                         lineHeight = 16.sp
                     )
@@ -155,13 +155,13 @@ fun IntegrationConfigPopup(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Attach media",
-                                color = TextPrimary,
+                                color = Neruppu.colors.textPrimary,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
                                 text = "Photo, video clip and audio",
-                                color = TextSecondary,
+                                color = Neruppu.colors.textSecondary,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -169,17 +169,17 @@ fun IntegrationConfigPopup(
                             checked = ntfyExtras.attachMedia,
                             onCheckedChange = ntfyExtras.onAttachMediaChange,
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = NeruppuOrange,
-                                uncheckedThumbColor = TextSecondary,
-                                uncheckedTrackColor = BackgroundSecondary,
-                                uncheckedBorderColor = BorderTertiary
+                                checkedThumbColor = Neruppu.colors.surfaceElevated,
+                                checkedTrackColor = Neruppu.colors.orange,
+                                uncheckedThumbColor = Neruppu.colors.textSecondary,
+                                uncheckedTrackColor = Neruppu.colors.surface,
+                                uncheckedBorderColor = Neruppu.colors.border
                             )
                         )
                     }
                     Text(
                         text = NtfyConfig.MEDIA_WARNING,
-                        color = NeruppuOrange,
+                        color = Neruppu.colors.orange,
                         style = MaterialTheme.typography.bodySmall,
                         lineHeight = 16.sp
                     )
@@ -193,7 +193,7 @@ fun IntegrationConfigPopup(
                         onClick = { if (actions.saveConfig()) onDismiss() },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = NeruppuOrange)
+                        colors = ButtonDefaults.buttonColors(containerColor = Neruppu.colors.orange)
                     ) {
                         Text("Save Config", fontWeight = FontWeight.SemiBold)
                     }
@@ -203,13 +203,13 @@ fun IntegrationConfigPopup(
                         modifier = Modifier.weight(1f),
                         enabled = uiState.isSaved && !uiState.isLoading,
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NeruppuOrange),
-                        border = BorderStroke(1.dp, if (uiState.isSaved && !uiState.isLoading) NeruppuOrange else BorderTertiary)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Neruppu.colors.orange),
+                        border = BorderStroke(1.dp, if (uiState.isSaved && !uiState.isLoading) Neruppu.colors.orange else Neruppu.colors.border)
                     ) {
                         if (uiState.isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = NeruppuOrange,
+                                color = Neruppu.colors.orange,
                                 strokeWidth = 2.dp
                             )
                         } else {
@@ -224,12 +224,12 @@ fun IntegrationConfigPopup(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !uiState.isLoading,
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = NeruppuGreen)
+                        colors = ButtonDefaults.buttonColors(containerColor = Neruppu.colors.green)
                     ) {
                         if (uiState.isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = Color.White,
+                                color = Neruppu.colors.onGreen,
                                 strokeWidth = 2.dp
                             )
                         } else {
@@ -243,7 +243,7 @@ fun IntegrationConfigPopup(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                if (status.success) NeruppuGreen.copy(alpha = 0.1f) else NeruppuRed.copy(alpha = 0.1f),
+                                if (status.success) Neruppu.colors.green.copy(alpha = 0.1f) else Neruppu.colors.red.copy(alpha = 0.1f),
                                 RoundedCornerShape(8.dp)
                             )
                             .padding(10.dp),
@@ -252,14 +252,14 @@ fun IntegrationConfigPopup(
                         Icon(
                             imageVector = if (status.success) Icons.Default.CheckCircle else Icons.Default.Error,
                             contentDescription = null,
-                            tint = if (status.success) NeruppuGreen else NeruppuRed,
+                            tint = if (status.success) Neruppu.colors.green else Neruppu.colors.red,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (status.success) "Connection successful" else status.error ?: "Connection failed",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (status.success) NeruppuGreen else NeruppuRed,
+                            color = if (status.success) Neruppu.colors.green else Neruppu.colors.red,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -269,7 +269,7 @@ fun IntegrationConfigPopup(
                     Text(
                         text = descriptionText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
+                        color = Neruppu.colors.textSecondary,
                         lineHeight = 16.sp
                     )
                 }
@@ -277,10 +277,10 @@ fun IntegrationConfigPopup(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = TextSecondary)
+                Text("Close", color = Neruppu.colors.textSecondary)
             }
         },
-        containerColor = Color.White,
+        containerColor = Neruppu.colors.surfaceElevated,
         shape = RoundedCornerShape(16.dp)
     )
 }
@@ -293,7 +293,7 @@ private fun IntegrationFieldInput(field: IntegrationField) {
     OutlinedTextField(
         value = field.value,
         onValueChange = field.onValueChange,
-        label = { Text(field.label, color = TextSecondary) },
+        label = { Text(field.label, color = Neruppu.colors.textSecondary) },
         placeholder = { Text(field.placeholder) },
         singleLine = true,
         visualTransformation = if (field.isPassword && !isVisible) {
@@ -307,7 +307,7 @@ private fun IntegrationFieldInput(field: IntegrationField) {
                     Icon(
                         imageVector = if (isVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                         contentDescription = if (isVisible) "Hide token" else "Show token",
-                        tint = TextSecondary
+                        tint = Neruppu.colors.textSecondary
                     )
                 }
             }
@@ -317,13 +317,13 @@ private fun IntegrationFieldInput(field: IntegrationField) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(8.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = TextPrimary,
-            unfocusedTextColor = TextPrimary,
-            cursorColor = NeruppuOrange,
-            focusedBorderColor = NeruppuOrange,
-            unfocusedBorderColor = BorderTertiary,
-            unfocusedContainerColor = Color.White,
-            focusedContainerColor = Color.White
+            focusedTextColor = Neruppu.colors.textPrimary,
+            unfocusedTextColor = Neruppu.colors.textPrimary,
+            cursorColor = Neruppu.colors.orange,
+            focusedBorderColor = Neruppu.colors.orange,
+            unfocusedBorderColor = Neruppu.colors.border,
+            unfocusedContainerColor = Neruppu.colors.surfaceElevated,
+            focusedContainerColor = Neruppu.colors.surfaceElevated
         )
     )
 }

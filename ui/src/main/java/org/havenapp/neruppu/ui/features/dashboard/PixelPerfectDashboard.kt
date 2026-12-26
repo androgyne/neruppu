@@ -48,7 +48,7 @@ fun PixelPerfectDashboard(
     audioLevel: Float,  // Normalized 0.0 to 1.0
     lightLevel: Float,  // Normalized 0.0 to 1.0 (ratio/2)
     accelerometerLevel: Float = 0f, // Normalized 0.0 to 1.0 (ratio/2)
-    backgroundColor: Color = ChartBackground,
+    backgroundColor: Color = Neruppu.colors.chartBackground,
     historySize: Int = 100,
     showMotion: Boolean = true,
     showAudio: Boolean = true,
@@ -88,11 +88,12 @@ fun PixelPerfectDashboard(
         if (accelerometerHistory.size > historySize) accelerometerHistory.removeAt(0)
     }
 
+    val palette = Neruppu.colors
     val bands = listOfNotNull(
-        "Motion".takeIf { showMotion }?.let { SensorBand(it, NeruppuOrange) },
-        "Sound".takeIf { showAudio }?.let { SensorBand(it, NeruppuBlue) },
-        "Luminosity".takeIf { showLight }?.let { SensorBand(it, NeruppuAmber) },
-        "Accelerometer".takeIf { showAccelerometer }?.let { SensorBand(it, NeruppuGreen) }
+        "Motion".takeIf { showMotion }?.let { SensorBand(it, palette.orange) },
+        "Sound".takeIf { showAudio }?.let { SensorBand(it, palette.blue) },
+        "Luminosity".takeIf { showLight }?.let { SensorBand(it, palette.amber) },
+        "Accelerometer".takeIf { showAccelerometer }?.let { SensorBand(it, palette.green) }
     )
 
     Box(modifier = modifier.background(backgroundColor)) {
@@ -104,11 +105,11 @@ fun PixelPerfectDashboard(
             val sectionHeight = height / visibleSections
 
             // Colors match the sensor card icons
-            val motionColor = NeruppuOrange
-            val audioColor = NeruppuBlue
-            val lightColor = NeruppuAmber
-            val accelerometerColor = NeruppuGreen
-            val thresholdColor = Color.White.copy(alpha = 0.85f)
+            val motionColor = palette.orange
+            val audioColor = palette.blue
+            val lightColor = palette.amber
+            val accelerometerColor = palette.green
+            val thresholdColor = palette.chartThreshold
             val thresholdDash = PathEffect.dashPathEffect(floatArrayOf(6f, 4f), 0f)
             var sectionIndex = 0
 
@@ -212,7 +213,7 @@ fun PixelPerfectDashboard(
             }
 
             // Draw Grid Lines
-            val gridColor = BackgroundPrimary.copy(alpha = 0.1f)
+            val gridColor = palette.chartGrid
             for (i in 1 until visibleSections) {
                 val y = sectionHeight * i
                 drawLine(gridColor, Offset(0f, y), Offset(width, y), 1f)
@@ -239,7 +240,7 @@ fun PixelPerfectDashboard(
                         )
                         Text(
                             text = band.label,
-                            color = Color.White.copy(alpha = 0.78f),
+                            color = palette.textSecondary,
                             fontSize = 8.sp,
                             letterSpacing = 0.6.sp,
                             fontWeight = FontWeight.Medium

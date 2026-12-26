@@ -92,7 +92,7 @@ fun DashboardScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Neruppu.colors.background)
     ) {
         Column(
             modifier = Modifier
@@ -123,7 +123,7 @@ fun DashboardScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.dashboard_live_sensors),
-                            color = TextSecondary,
+                            color = Neruppu.colors.textSecondary,
                             style = MaterialTheme.typography.labelMedium,
                             letterSpacing = 1.2.sp,
                             modifier = Modifier.padding(bottom = 8.dp)
@@ -136,7 +136,7 @@ fun DashboardScreen(
                                     .fillMaxWidth()
                                     .height(if (showAccelerometer) 140.dp else 112.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp)),
+                                    .border(0.5.dp, Neruppu.colors.border, RoundedCornerShape(12.dp)),
                                 motionLevel = motionLevel.toFloat(),
                                 audioLevel = (audioLevel / audioChartMax).coerceIn(0f, 1f),
                                 lightLevel = (lightRatio / 2f).coerceIn(0f, 1f),
@@ -183,7 +183,7 @@ fun DashboardScreen(
                     iconVector = if (isMonitoring) Icons.Default.Stop else null,
                     onClick = onToggleMonitoring,
                     secondary = isMonitoring,
-                    backgroundColor = if (isMonitoring) BackgroundPrimary.copy(alpha = 0.8f) else null
+                    backgroundColor = if (isMonitoring) Neruppu.colors.surface.copy(alpha = 0.8f) else null
                 )
             }
         }
@@ -207,20 +207,20 @@ fun DashboardTopbar() {
                 Icon(
                     painter = painterResource(id = R.drawable.neruppu_brand_logo),
                     contentDescription = null,
-                    tint = NeruppuOrange,
+                    tint = Neruppu.colors.orange,
                     modifier = Modifier.size(28.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.dashboard_brand_neru),
-                    color = BackgroundPrimary,
+                    color = Neruppu.colors.textPrimary,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp
                 )
                 Text(
                     text = stringResource(R.string.dashboard_brand_ppu),
-                    color = NeruppuOrange,
+                    color = Neruppu.colors.orange,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp
@@ -286,7 +286,7 @@ fun ShieldHero(
                 Box(
                     modifier = Modifier
                         .size(pulseSize)
-                        .border(1.dp, NeruppuOrange.copy(alpha = 0.18f * pulseAlpha), CircleShape)
+                        .border(1.dp, Neruppu.colors.orange.copy(alpha = 0.18f * pulseAlpha), CircleShape)
                 )
             }
             
@@ -294,29 +294,29 @@ fun ShieldHero(
             Box(
                 modifier = Modifier
                     .size(shieldSize)
-                    .border(3.dp, if (isMonitoring) NeruppuOrange else IdleBorder, CircleShape),
+                    .border(3.dp, if (isMonitoring) Neruppu.colors.orange else Neruppu.colors.idleBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.neruppu_brand_logo),
                     contentDescription = null,
-                    tint = if (isMonitoring) NeruppuOrange else IdleIcon,
+                    tint = if (isMonitoring) Neruppu.colors.orange else Neruppu.colors.idleIcon,
                     modifier = Modifier.size(shieldIconSize)
                 )
             }
         }
         
         Spacer(modifier = Modifier.height(if (compact) 6.dp else 12.dp))
-        Text(stringResource(R.string.dashboard_device_is), color = TextTertiary, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.dashboard_device_is), color = Neruppu.colors.textTertiary, style = MaterialTheme.typography.bodyMedium)
         Text(
             if (isMonitoring) stringResource(R.string.dashboard_guarding) else stringResource(R.string.dashboard_idle),
-            color = if (isMonitoring) BackgroundPrimary else TextSecondary,
+            color = if (isMonitoring) Neruppu.colors.textPrimary else Neruppu.colors.textSecondary,
             style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Medium
         )
         Text(
             timeText,
-            color = TextSecondary,
+            color = Neruppu.colors.textSecondary,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(bottom = if (compact) 8.dp else 16.dp)
         )
@@ -324,12 +324,12 @@ fun ShieldHero(
         Row(
             modifier = Modifier
                 .background(
-                    if (isMonitoring) NeruppuGreen.copy(alpha = 0.15f) else TextSecondary.copy(alpha = 0.12f),
+                    if (isMonitoring) Neruppu.colors.green.copy(alpha = 0.15f) else Neruppu.colors.textSecondary.copy(alpha = 0.12f),
                     CircleShape
                 )
                 .border(
                     0.5.dp,
-                    if (isMonitoring) NeruppuGreen.copy(alpha = 0.3f) else BorderTertiary,
+                    if (isMonitoring) Neruppu.colors.green.copy(alpha = 0.3f) else Neruppu.colors.border,
                     CircleShape
                 )
                 .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 6.dp),
@@ -339,11 +339,11 @@ fun ShieldHero(
             Box(
                 modifier = Modifier
                     .size(6.dp)
-                    .background(if (isMonitoring) NeruppuGreen else TextSecondary, CircleShape)
+                    .background(if (isMonitoring) Neruppu.colors.green else Neruppu.colors.textSecondary, CircleShape)
             )
             Text(
                 if (isMonitoring) stringResource(R.string.dashboard_all_sensors_live) else stringResource(R.string.dashboard_monitoring_off),
-                color = if (isMonitoring) NeruppuGreen else TextSecondary,
+                color = if (isMonitoring) Neruppu.colors.green else Neruppu.colors.textSecondary,
                 style = MaterialTheme.typography.labelMedium
             )
         }
@@ -352,8 +352,8 @@ fun ShieldHero(
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier
-                    .background(NeruppuAmber.copy(alpha = 0.15f), CircleShape)
-                    .border(0.5.dp, NeruppuAmber.copy(alpha = 0.45f), CircleShape)
+                    .background(Neruppu.colors.amber.copy(alpha = 0.15f), CircleShape)
+                    .border(0.5.dp, Neruppu.colors.amber.copy(alpha = 0.45f), CircleShape)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -361,20 +361,20 @@ fun ShieldHero(
                 Icon(
                     imageVector = Icons.Default.Timer,
                     contentDescription = null,
-                    tint = NeruppuAmber,
+                    tint = Neruppu.colors.amber,
                     modifier = Modifier.size(16.dp)
                 )
                 val sourceLabel = cooldownSourceLabel(cooldownSource)
                 Column {
                     Text(
                         text = if (sourceLabel != null) "Cooldown active · $sourceLabel" else "Cooldown active",
-                        color = NeruppuAmber,
+                        color = Neruppu.colors.amber,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = "Next alert possible in $cooldownRemainingSeconds s",
-                        color = TextSecondary,
+                        color = Neruppu.colors.textSecondary,
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -429,7 +429,7 @@ fun SensorGrid(
                     name = "Motion",
                     value = thresholdValueText(motionRatio),
                     progress = (motionRatio / 2f).coerceIn(0f, 1f),
-                    color = NeruppuOrange,
+                    color = Neruppu.colors.orange,
                     thresholdFraction = 0.5f
                 )
             )
@@ -441,7 +441,7 @@ fun SensorGrid(
                     name = "Sound",
                     value = thresholdValueText(audioRatio),
                     progress = (audioRatio / 2f).coerceIn(0f, 1f),
-                    color = NeruppuBlue,
+                    color = Neruppu.colors.blue,
                     thresholdFraction = 0.5f
                 )
             )
@@ -453,7 +453,7 @@ fun SensorGrid(
                     name = "Luminosity",
                     value = lightThresholdText(lightRatio),
                     progress = (lightRatio / 2f).coerceIn(0f, 1f),
-                    color = NeruppuAmber,
+                    color = Neruppu.colors.amber,
                     thresholdFraction = 0.5f
                 )
             )
@@ -465,7 +465,7 @@ fun SensorGrid(
                     name = "Accelerometer",
                     value = if (accelerometerThresholdReached) "Threshold reached" else thresholdValueText(accelerometerRatio),
                     progress = (accelerometerRatio / 2f).coerceIn(0f, 1f),
-                    color = NeruppuGreen,
+                    color = Neruppu.colors.green,
                     thresholdFraction = 0.5f
                 )
             )
