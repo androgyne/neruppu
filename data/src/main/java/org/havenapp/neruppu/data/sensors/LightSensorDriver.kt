@@ -26,20 +26,30 @@ import android.util.Log
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import org.havenapp.neruppu.domain.util.SensorSensitivity
 
 class LightSensorDriver(context: Context) {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
 
     private class LightListener(
-        private val threshold: Float,
+        private val sensitivityProvider: () -> Int,
         private val onLightChange: (Float) -> Unit,
     ) : SensorEventListener {
         private var lastValue: Float? = null
         override fun onSensorChanged(event: SensorEvent?) {
             if (event?.sensor?.type == Sensor.TYPE_LIGHT) {
                 val currentValue = event.values[0]
-                if (lastValue == null || (kotlin.math.abs(currentValue - (lastValue ?: 0f)) > threshold)) {
+                val previousValue = lastValue
+                if (previousValue == null) {
+                    lastValue = currentValue
+                    return
+                }
+                val threshold = SensorSensitivity.lightChangeThreshold(
+                    previousValue,
+                    sensitivityProvider()
+                )
+                if (kotlin.math.abs(currentValue - previousValue) > threshold) {
                     lastValue = currentValue
                     onLightChange(currentValue)
                 }
@@ -49,9 +59,11 @@ class LightSensorDriver(context: Context) {
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
     }
 
-    fun observeLightChanges(threshold: Float = 2f): Flow<Float> = callbackFlow {
+    fun observeLightChanges(
+        sensitivityPercentProvider: () -> Int = { SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT }
+    ): Flow<Float> = callbackFlow {
         Log.d("LightSensorDriver", "Registering light sensor listener")
-        val listener = LightListener(threshold) { lux ->
+        val listener = LightListener(sensitivityPercentProvider) { lux ->
             Log.d("LightSensorDriver", "Light change detected: $lux lux")
             trySend(lux)
         }

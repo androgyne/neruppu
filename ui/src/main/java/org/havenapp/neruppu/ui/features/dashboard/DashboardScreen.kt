@@ -71,8 +71,14 @@ fun DashboardScreen(
     useFrontCamera: Boolean = false,
     motionThresholdPercent: Float = 15f,
     audioThresholdRms: Float = 200f,
-    capabilities: SensorCapabilities = SensorCapabilities()
+    capabilities: SensorCapabilities = SensorCapabilities(),
+    motionEnabled: Boolean = true,
+    soundEnabled: Boolean = true,
+    lightEnabled: Boolean = true
 ) {
+    val showMotion = capabilities.hasCamera && motionEnabled
+    val showAudio = capabilities.hasMicrophone && soundEnabled
+    val showLight = capabilities.hasLight && lightEnabled
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -108,7 +114,7 @@ fun DashboardScreen(
                         )
                         
                         val audioChartMax = maxOf(AUDIO_MAX_RMS, audioThresholdRms * 1.2f)
-                        if (capabilities.hasCamera || capabilities.hasMicrophone || capabilities.hasLight) {
+                        if (showMotion || showAudio || showLight) {
                             PixelPerfectDashboard(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -118,9 +124,9 @@ fun DashboardScreen(
                                 motionLevel = motionLevel.toFloat(),
                                 audioLevel = (audioLevel / audioChartMax).coerceIn(0f, 1f),
                                 lightLevel = (lightLevel / LIGHT_MAX_LUX).coerceIn(0f, 1f),
-                                showMotion = capabilities.hasCamera,
-                                showAudio = capabilities.hasMicrophone,
-                                showLight = capabilities.hasLight,
+                                showMotion = showMotion,
+                                showAudio = showAudio,
+                                showLight = showLight,
                                 motionThresholdFraction = (motionThresholdPercent / 100f).coerceIn(0f, 1f),
                                 audioThresholdFraction = (audioThresholdRms / audioChartMax).coerceIn(0f, 1f)
                             )
@@ -135,7 +141,10 @@ fun DashboardScreen(
                             accelerometerStable = accelerometerStable,
                             motionThresholdPercent = motionThresholdPercent,
                             audioThresholdRms = audioThresholdRms,
-                            capabilities = capabilities
+                            capabilities = capabilities,
+                            motionEnabled = motionEnabled,
+                            soundEnabled = soundEnabled,
+                            lightEnabled = lightEnabled
                         )
                     }
                 } else {
@@ -313,13 +322,19 @@ fun SensorGrid(
     accelerometerStable: Boolean,
     motionThresholdPercent: Float = 15f,
     audioThresholdRms: Float = 200f,
-    capabilities: SensorCapabilities = SensorCapabilities()
+    capabilities: SensorCapabilities = SensorCapabilities(),
+    motionEnabled: Boolean = true,
+    soundEnabled: Boolean = true,
+    lightEnabled: Boolean = true
 ) {
+    val showMotion = capabilities.hasCamera && motionEnabled
+    val showAudio = capabilities.hasMicrophone && soundEnabled
+    val showLight = capabilities.hasLight && lightEnabled
     val motionRatio = if (motionThresholdPercent > 0f) motionLevel.toFloat() / motionThresholdPercent else 0f
     val audioRatio = if (audioThresholdRms > 0f) audioLevel / audioThresholdRms else 0f
 
     val cards = buildList {
-        if (capabilities.hasCamera) {
+        if (capabilities.hasCamera && motionEnabled) {
             add(
                 SensorCardModel(
                     icon = Icons.Default.CameraAlt,
@@ -331,7 +346,7 @@ fun SensorGrid(
                 )
             )
         }
-        if (capabilities.hasMicrophone) {
+        if (capabilities.hasMicrophone && soundEnabled) {
             add(
                 SensorCardModel(
                     icon = Icons.Default.Mic,
@@ -343,7 +358,7 @@ fun SensorGrid(
                 )
             )
         }
-        if (capabilities.hasLight) {
+        if (capabilities.hasLight && lightEnabled) {
             add(
                 SensorCardModel(
                     icon = Icons.Default.WbSunny,

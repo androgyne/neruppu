@@ -55,6 +55,23 @@ class SensorSensitivityTest {
     }
 
     @Test
+    fun `TC-SENS-07 light threshold uses relative variation with 2 lux floor`() {
+        assertEquals(0.20f, SensorSensitivity.lightChangeFraction(0), 0.001f)
+        assertEquals(0.125f, SensorSensitivity.lightChangeFraction(50), 0.001f)
+        assertEquals(0.05f, SensorSensitivity.lightChangeFraction(100), 0.001f)
+        assertEquals(2f, SensorSensitivity.lightChangeThreshold(10f, 50), 0.001f)
+        assertEquals(12.5f, SensorSensitivity.lightChangeThreshold(100f, 50), 0.001f)
+        assertEquals(5f, SensorSensitivity.lightChangeThreshold(100f, 100), 0.001f)
+        assertEquals(20f, SensorSensitivity.lightChangeThreshold(100f, 0), 0.001f)
+    }
+
+    @Test
+    fun `TC-SENS-08 light sensitivity is clamped`() {
+        assertEquals(0.20f, SensorSensitivity.lightChangeFraction(-10), 0.001f)
+        assertEquals(0.05f, SensorSensitivity.lightChangeFraction(150), 0.001f)
+    }
+
+    @Test
     fun `TC-SENS-06 percent of threshold handles zero threshold`() {
         assertEquals(50f, SensorSensitivity.percentOfThreshold(10f, 20f), 0.001f)
         assertEquals(150f, SensorSensitivity.percentOfThreshold(30f, 20f), 0.001f)

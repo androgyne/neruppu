@@ -141,7 +141,7 @@ class MonitoringService : LifecycleService() {
                     updatePrefValues()
                     startMonitoring()
                 }
-                "camera_sensitivity_percent", "microphone_sensitivity_percent", "save_photos" -> {
+                "camera_sensitivity_percent", "microphone_sensitivity_percent", "light_sensitivity_percent", "save_photos" -> {
                     Log.d("MonitoringService", "Prefs changed ($key), updating values...")
                     updatePrefValues()
                 }
@@ -152,6 +152,7 @@ class MonitoringService : LifecycleService() {
     private var savePhotosPref = true
     private var cameraSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
     private var microphoneSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
+    private var lightSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
     private var useFrontCameraPref = false
 
     private fun updatePrefValues() {
@@ -163,6 +164,10 @@ class MonitoringService : LifecycleService() {
         ).coerceIn(0, 100)
         microphoneSensitivityPercent = prefs.getInt(
             "microphone_sensitivity_percent",
+            SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
+        ).coerceIn(0, 100)
+        lightSensitivityPercent = prefs.getInt(
+            "light_sensitivity_percent",
             SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
         ).coerceIn(0, 100)
         useFrontCameraPref = prefs.getBoolean("use_front_camera", false)
@@ -424,7 +429,7 @@ class MonitoringService : LifecycleService() {
                         }
                     }
 
-                val lightFlow = lightSensorDriver.observeLightChanges()
+                val lightFlow = lightSensorDriver.observeLightChanges { lightSensitivityPercent }
                     .buffer()
                     .onEach { lux ->
                         _lightLevel.value = lux
@@ -452,7 +457,7 @@ class MonitoringService : LifecycleService() {
             uiSensorsJob?.cancel()
             uiSensorsJob = serviceScope.launch {
                 launch {
-                    lightSensorDriver.observeLightChanges()
+                    lightSensorDriver.observeLightChanges { lightSensitivityPercent }
                         .conflate()
                         .collect { _lightLevel.value = it }
                 }

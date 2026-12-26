@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity() {
         var lightEnabled by remember { mutableStateOf(prefs.getBoolean("light_enabled", false)) }
         var cameraSensitivityPercent by remember { mutableIntStateOf(prefs.getInt("camera_sensitivity_percent", 50)) }
         var microphoneSensitivityPercent by remember { mutableIntStateOf(prefs.getInt("microphone_sensitivity_percent", 50)) }
+        var lightSensitivityPercent by remember { mutableIntStateOf(prefs.getInt("light_sensitivity_percent", 50)) }
         var pushAlerts by remember { mutableStateOf(prefs.getBoolean("push_alerts", true)) }
         var savePhotos by remember { mutableStateOf(prefs.getBoolean("save_photos", true)) }
         var useFrontCamera by remember { mutableStateOf(prefs.getBoolean("use_front_camera", false)) }
@@ -296,7 +297,10 @@ class MainActivity : ComponentActivity() {
                                 lastGuardedTime = lastGuardedTime,
                                 motionThresholdPercent = motionThresholdPercent,
                                 audioThresholdRms = audioThresholdRms,
-                                capabilities = sensorCapabilities
+                                capabilities = sensorCapabilities,
+                                motionEnabled = motionEnabled,
+                                soundEnabled = soundEnabled,
+                                lightEnabled = lightEnabled
                             )
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -336,6 +340,11 @@ class MainActivity : ComponentActivity() {
                             onMicrophoneSensitivityChange = {
                                 microphoneSensitivityPercent = it
                                 prefs.edit().putInt("microphone_sensitivity_percent", it).apply()
+                            },
+                            lightSensitivityPercent = lightSensitivityPercent,
+                            onLightSensitivityChange = {
+                                lightSensitivityPercent = it
+                                prefs.edit().putInt("light_sensitivity_percent", it).apply()
                             },
                             pushAlerts = pushAlerts,
                             onPushAlertsToggle = {

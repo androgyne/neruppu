@@ -27,6 +27,9 @@ object SensorSensitivity {
     const val MIN_MOTION_THRESHOLD_PERCENT = 1f
     const val MAX_AUDIO_MARGIN_RMS = 400f
     const val MIN_AUDIO_MARGIN_RMS = 5f
+    const val MAX_LIGHT_CHANGE_FRACTION = 0.20f
+    const val MIN_LIGHT_CHANGE_FRACTION = 0.05f
+    const val MIN_LIGHT_CHANGE_LUX = 2f
 
     fun motionThresholdPercent(sensitivityPercent: Int): Float {
         val sensitivity = sensitivityPercent.coerceIn(0, 100)
@@ -42,6 +45,19 @@ object SensorSensitivity {
 
     fun audioThresholdRms(noiseFloorRms: Float, sensitivityPercent: Int): Float {
         return noiseFloorRms.coerceAtLeast(0f) + audioMarginRms(sensitivityPercent)
+    }
+
+    fun lightChangeFraction(sensitivityPercent: Int): Float {
+        val sensitivity = sensitivityPercent.coerceIn(0, 100)
+        return MAX_LIGHT_CHANGE_FRACTION -
+            (MAX_LIGHT_CHANGE_FRACTION - MIN_LIGHT_CHANGE_FRACTION) * sensitivity / 100f
+    }
+
+    fun lightChangeThreshold(referenceLux: Float, sensitivityPercent: Int): Float {
+        return maxOf(
+            MIN_LIGHT_CHANGE_LUX,
+            referenceLux.coerceAtLeast(0f) * lightChangeFraction(sensitivityPercent)
+        )
     }
 
     fun percentOfThreshold(level: Float, threshold: Float): Float {

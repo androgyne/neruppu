@@ -89,6 +89,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import org.havenapp.neruppu.core.ui.theme.BackgroundPrimary
 import org.havenapp.neruppu.core.ui.theme.BackgroundSecondary
 import org.havenapp.neruppu.core.ui.theme.BorderTertiary
+import org.havenapp.neruppu.core.ui.theme.NeruppuAmber
 import org.havenapp.neruppu.core.ui.theme.NeruppuBlue
 import org.havenapp.neruppu.core.ui.theme.NeruppuGreen
 import org.havenapp.neruppu.core.ui.theme.NeruppuOrange
@@ -97,6 +98,7 @@ import org.havenapp.neruppu.core.ui.theme.NeruppuTheme
 import org.havenapp.neruppu.core.ui.theme.TextPrimary
 import org.havenapp.neruppu.core.ui.theme.TextSecondary
 import org.havenapp.neruppu.domain.model.SensorCapabilities
+import org.havenapp.neruppu.domain.util.SensorSensitivity
 import org.havenapp.neruppu.ui.components.ScreenHeader
 import org.havenapp.neruppu.ui.components.SensorCard
 import kotlin.math.roundToInt
@@ -113,6 +115,8 @@ fun SettingsScreen(
     onCameraSensitivityChange: (Int) -> Unit,
     microphoneSensitivityPercent: Int,
     onMicrophoneSensitivityChange: (Int) -> Unit,
+    lightSensitivityPercent: Int = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT,
+    onLightSensitivityChange: (Int) -> Unit = {},
     pushAlerts: Boolean,
     onPushAlertsToggle: (Boolean) -> Unit,
     savePhotos: Boolean,
@@ -246,7 +250,7 @@ fun SettingsScreen(
                     }
                 }
 
-                if (capabilities.hasCamera || capabilities.hasMicrophone) {
+                if (capabilities.hasCamera || capabilities.hasMicrophone || capabilities.hasLight) {
                     SectionTitle("Sensitivity")
                     Column(
                         modifier = Modifier
@@ -296,6 +300,28 @@ fun SettingsScreen(
                                 onValueChange = onMicrophoneSensitivityChange
                             )
                         }
+                        if (capabilities.hasLight) {
+                            if (capabilities.hasCamera || capabilities.hasMicrophone) {
+                                Spacer(modifier = Modifier.height(14.dp))
+                            }
+                            SliderWrap(
+                                label = "Light sensitivity",
+                                value = lightSensitivityPercent / 100f,
+                                onValueChange = { onLightSensitivityChange((it * 100).roundToInt().coerceIn(0, 100)) },
+                                displayValue = "$lightSensitivityPercent %",
+                                color = NeruppuAmber
+                            )
+                            Text(
+                                text = "Higher = more sensitive",
+                                color = TextSecondary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            SensitivityPresets(
+                                currentPercent = lightSensitivityPercent,
+                                onValueChange = onLightSensitivityChange
+                            )
+                        }
 
                         Spacer(modifier = Modifier.height(14.dp))
                         OutlinedButton(
@@ -338,7 +364,7 @@ fun SettingsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                if (capabilities.hasCamera) {
+                                if (capabilities.hasCamera && motionEnabled) {
                                     val ratio = if (motionThresholdPercent > 0f) {
                                         motionLevel.toFloat() / motionThresholdPercent
                                     } else 0f
@@ -352,7 +378,7 @@ fun SettingsScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
-                                if (capabilities.hasMicrophone) {
+                                if (capabilities.hasMicrophone && soundEnabled) {
                                     val ratio = if (audioThresholdRms > 0f) {
                                         audioLevel / audioThresholdRms
                                     } else 0f
