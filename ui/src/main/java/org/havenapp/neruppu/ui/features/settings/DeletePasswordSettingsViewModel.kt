@@ -79,6 +79,11 @@ class DeletePasswordSettingsViewModel @Inject constructor(
                 onComplete(false)
                 return@launch
             }
+            if (newPassword.isBlank()) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "Password cannot be empty") }
+                onComplete(false)
+                return@launch
+            }
             deletePasswordRepository.setPassword(newPassword)
             _uiState.update { it.copy(isLoading = false, successMessage = "Password changed") }
             onComplete(true)

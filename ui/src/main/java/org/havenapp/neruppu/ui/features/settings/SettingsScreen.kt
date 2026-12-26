@@ -61,6 +61,8 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
@@ -69,6 +71,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -929,7 +932,7 @@ fun SettingsScreen(
 
     PasswordManagementDialog(
         title = "Remove delete password",
-        description = "Removing this password will block log and media deletion until a new password is set.",
+        description = "Removing this password will allow logs and media to be cleared without entering a password.",
         fields = listOf(
             PasswordField(
                 label = "Current password",
@@ -1029,7 +1032,7 @@ fun DeletePasswordManagementRow(
                 fontWeight = FontWeight.Medium
             )
             Text(
-                if (hasPassword) "Required before clearing events and media" else "Set a password to enable clearing",
+                if (hasPassword) "Required before clearing events and media" else "Set a password to prevent unauthorized clearing of events",
                 color = TextSecondary,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -1081,6 +1084,47 @@ data class PasswordField(
 )
 
 @Composable
+private fun PasswordFieldInput(field: PasswordField) {
+    var passwordVisible by remember(field.label) { mutableStateOf(false) }
+
+    OutlinedTextField(
+        value = field.value,
+        onValueChange = field.onValueChange,
+        label = { Text(field.label, color = TextSecondary) },
+        singleLine = true,
+        visualTransformation = if (field.isPassword && !passwordVisible) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        },
+        trailingIcon = if (field.isPassword) {
+            {
+                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    Icon(
+                        imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = if (passwordVisible) "Hide password" else "Show password",
+                        tint = TextSecondary
+                    )
+                }
+            }
+        } else {
+            null
+        },
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = TextPrimary,
+            unfocusedTextColor = TextPrimary,
+            cursorColor = NeruppuOrange,
+            focusedBorderColor = NeruppuOrange,
+            unfocusedBorderColor = BorderTertiary,
+            unfocusedContainerColor = Color.White,
+            focusedContainerColor = Color.White
+        )
+    )
+}
+
+@Composable
 fun PasswordManagementDialog(
     title: String,
     description: String,
@@ -1109,24 +1153,7 @@ fun PasswordManagementDialog(
                     color = TextSecondary
                 )
                 fields.forEach { field ->
-                    OutlinedTextField(
-                        value = field.value,
-                        onValueChange = field.onValueChange,
-                        label = { Text(field.label, color = TextSecondary) },
-                        singleLine = true,
-                        visualTransformation = if (field.isPassword) PasswordVisualTransformation() else VisualTransformation.None,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = TextPrimary,
-                            unfocusedTextColor = TextPrimary,
-                            cursorColor = NeruppuOrange,
-                            focusedBorderColor = NeruppuOrange,
-                            unfocusedBorderColor = BorderTertiary,
-                            unfocusedContainerColor = Color.White,
-                            focusedContainerColor = Color.White
-                        )
-                    )
+                    PasswordFieldInput(field)
                 }
             }
         },
