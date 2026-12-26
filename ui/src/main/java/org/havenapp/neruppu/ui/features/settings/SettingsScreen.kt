@@ -253,7 +253,10 @@ fun SettingsScreen(
                     }
                 }
 
-                if (capabilities.hasCamera || capabilities.hasMicrophone || capabilities.hasLight) {
+                val showCameraSensitivity = capabilities.hasCamera && motionEnabled
+                val showMicrophoneSensitivity = capabilities.hasMicrophone && soundEnabled
+                val showLightSensitivity = capabilities.hasLight && lightEnabled
+                if (showCameraSensitivity || showMicrophoneSensitivity || showLightSensitivity) {
                     SectionTitle("Sensitivity")
                     Column(
                         modifier = Modifier
@@ -262,7 +265,7 @@ fun SettingsScreen(
                             .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp))
                             .padding(12.dp)
                     ) {
-                        if (capabilities.hasCamera) {
+                        if (showCameraSensitivity) {
                             SliderWrap(
                                 label = "Camera motion sensitivity",
                                 value = cameraSensitivityPercent / 100f,
@@ -281,10 +284,10 @@ fun SettingsScreen(
                                 onValueChange = onCameraSensitivityChange
                             )
                         }
-                        if (capabilities.hasCamera && capabilities.hasMicrophone) {
+                        if (showCameraSensitivity && showMicrophoneSensitivity) {
                             Spacer(modifier = Modifier.height(14.dp))
                         }
-                        if (capabilities.hasMicrophone) {
+                        if (showMicrophoneSensitivity) {
                             SliderWrap(
                                 label = "Microphone sensitivity",
                                 value = microphoneSensitivityPercent / 100f,
@@ -303,8 +306,8 @@ fun SettingsScreen(
                                 onValueChange = onMicrophoneSensitivityChange
                             )
                         }
-                        if (capabilities.hasLight) {
-                            if (capabilities.hasCamera || capabilities.hasMicrophone) {
+                        if (showLightSensitivity) {
+                            if (showCameraSensitivity || showMicrophoneSensitivity) {
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
                             SliderWrap(
