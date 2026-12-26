@@ -200,6 +200,8 @@ class MainActivity : ComponentActivity() {
         val motionLevel by (service?.motionLevel ?: emptyDouble).collectAsState()
         val audioLevel by (service?.audioLevel ?: emptyFloat).collectAsState()
         val lightLevel by (service?.lightLevel ?: emptyFloat).collectAsState()
+        val lightDeltaLux by (service?.lightDeltaLux ?: emptyFloat).collectAsState()
+        val lightThresholdLux by (service?.lightThresholdLux ?: emptyFloat).collectAsState()
         val sessionStartTime by (service?.sessionStartTime ?: emptyLong).collectAsState()
         val lastGuardedTime by (service?.lastGuardedTime ?: emptyLong).collectAsState()
         val motionThresholdPercent by (service?.motionThresholdPercent ?: emptyFloat).collectAsState()
@@ -364,7 +366,10 @@ class MainActivity : ComponentActivity() {
                             motionLevel = motionLevel,
                             audioLevel = audioLevel,
                             motionThresholdPercent = motionThresholdPercent,
-                            audioThresholdRms = audioThresholdRms
+                            audioThresholdRms = audioThresholdRms,
+                            lightLevel = lightLevel,
+                            lightDeltaLux = lightDeltaLux,
+                            lightThresholdLux = lightThresholdLux
                         )
                     }
                 }

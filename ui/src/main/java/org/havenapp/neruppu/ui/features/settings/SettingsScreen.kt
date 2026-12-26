@@ -130,6 +130,9 @@ fun SettingsScreen(
     audioLevel: Float = 0f,
     motionThresholdPercent: Float = 15f,
     audioThresholdRms: Float = 200f,
+    lightLevel: Float = 0f,
+    lightDeltaLux: Float = 0f,
+    lightThresholdLux: Float = SensorSensitivity.MIN_LIGHT_CHANGE_LUX,
     telegramViewModel: TelegramSettingsViewModel = hiltViewModel(),
     matrixViewModel: MatrixSettingsViewModel = hiltViewModel(),
     deletePasswordViewModel: DeletePasswordSettingsViewModel = hiltViewModel()
@@ -360,38 +363,71 @@ fun SettingsScreen(
 
                         if (calibrationActive) {
                             Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                if (capabilities.hasCamera && motionEnabled) {
-                                    val ratio = if (motionThresholdPercent > 0f) {
-                                        motionLevel.toFloat() / motionThresholdPercent
-                                    } else 0f
+                            val hasCalibrationCards = (capabilities.hasCamera && motionEnabled) ||
+                                (capabilities.hasMicrophone && soundEnabled)
+                            if (hasCalibrationCards) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (capabilities.hasCamera && motionEnabled) {
+                                        val ratio = if (motionThresholdPercent > 0f) {
+                                            motionLevel.toFloat() / motionThresholdPercent
+                                        } else 0f
+                                        SensorCard(
+                                            icon = Icons.Default.CameraAlt,
+                                            name = "Motion",
+                                            value = calibrationThresholdText(ratio),
+                                            progress = (ratio / 2f).coerceIn(0f, 1f),
+                                            color = NeruppuOrange,
+                                            thresholdFraction = 0.5f,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (capabilities.hasMicrophone && soundEnabled) {
+                                        val ratio = if (audioThresholdRms > 0f) {
+                                            audioLevel / audioThresholdRms
+                                        } else 0f
+                                        SensorCard(
+                                            icon = Icons.Default.Mic,
+                                            name = "Sound",
+                                            value = calibrationThresholdText(ratio),
+                                            progress = (ratio / 2f).coerceIn(0f, 1f),
+                                            color = NeruppuBlue,
+                                            thresholdFraction = 0.5f,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                            if (capabilities.hasLight && lightEnabled) {
+                                if (hasCalibrationCards) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                }
+                                val lightRatio = if (lightThresholdLux > 0f) {
+                                    lightDeltaLux / lightThresholdLux
+                                } else 0f
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     SensorCard(
-                                        icon = Icons.Default.CameraAlt,
-                                        name = "Motion",
-                                        value = calibrationThresholdText(ratio),
-                                        progress = (ratio / 2f).coerceIn(0f, 1f),
-                                        color = NeruppuOrange,
+                                        icon = Icons.Default.WbSunny,
+                                        name = "Luminosity",
+                                        value = calibrationThresholdText(lightRatio),
+                                        progress = (lightRatio / 2f).coerceIn(0f, 1f),
+                                        color = NeruppuAmber,
                                         thresholdFraction = 0.5f,
                                         modifier = Modifier.weight(1f)
                                     )
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
-                                if (capabilities.hasMicrophone && soundEnabled) {
-                                    val ratio = if (audioThresholdRms > 0f) {
-                                        audioLevel / audioThresholdRms
-                                    } else 0f
-                                    SensorCard(
-                                        icon = Icons.Default.Mic,
-                                        name = "Sound",
-                                        value = calibrationThresholdText(ratio),
-                                        progress = (ratio / 2f).coerceIn(0f, 1f),
-                                        color = NeruppuBlue,
-                                        thresholdFraction = 0.5f,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "${lightLevel.roundToInt()} lx · Δ ${lightDeltaLux.roundToInt()} lx / ${lightThresholdLux.roundToInt()} lx",
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                             }
                         }
                     }

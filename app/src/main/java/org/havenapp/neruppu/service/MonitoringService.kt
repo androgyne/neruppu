@@ -105,6 +105,12 @@ class MonitoringService : LifecycleService() {
     private val _lightLevel = MutableStateFlow(0f)
     val lightLevel: StateFlow<Float> = _lightLevel
 
+    private val _lightDeltaLux = MutableStateFlow(0f)
+    val lightDeltaLux: StateFlow<Float> = _lightDeltaLux
+
+    private val _lightThresholdLux = MutableStateFlow(SensorSensitivity.MIN_LIGHT_CHANGE_LUX)
+    val lightThresholdLux: StateFlow<Float> = _lightThresholdLux
+
     private val _motionThresholdPercent = MutableStateFlow(SensorSensitivity.motionThresholdPercent(50))
     val motionThresholdPercent: StateFlow<Float> = _motionThresholdPercent
 
@@ -385,6 +391,8 @@ class MonitoringService : LifecycleService() {
         uiSensorsJob = null
         sensorsJob?.cancel()
         sensorsJob = null
+        _lightDeltaLux.value = 0f
+        _lightThresholdLux.value = SensorSensitivity.MIN_LIGHT_CHANGE_LUX
     }
 
 
@@ -429,13 +437,17 @@ class MonitoringService : LifecycleService() {
                         }
                     }
 
-                val lightFlow = lightSensorDriver.observeLightChanges { lightSensitivityPercent }
+                val lightFlow = lightSensorDriver.observeLightSamples { lightSensitivityPercent }
                     .buffer()
-                    .onEach { lux ->
-                        _lightLevel.value = lux
-                        Log.v("MonitoringService", "Light event received")
-                        serviceScope.launch {
-                            handleEvent(SensorType.LIGHT, "Light change detected: $lux lux")
+                    .onEach { sample ->
+                        _lightLevel.value = sample.lux
+                        _lightDeltaLux.value = sample.deltaLux
+                        _lightThresholdLux.value = sample.thresholdLux
+                        if (sample.triggered) {
+                            Log.v("MonitoringService", "Light event received")
+                            serviceScope.launch {
+                                handleEvent(SensorType.LIGHT, "Light change detected: ${sample.lux} lux")
+                            }
                         }
                     }
 
@@ -457,9 +469,13 @@ class MonitoringService : LifecycleService() {
             uiSensorsJob?.cancel()
             uiSensorsJob = serviceScope.launch {
                 launch {
-                    lightSensorDriver.observeLightChanges { lightSensitivityPercent }
+                    lightSensorDriver.observeLightSamples { lightSensitivityPercent }
                         .conflate()
-                        .collect { _lightLevel.value = it }
+                        .collect { sample ->
+                            _lightLevel.value = sample.lux
+                            _lightDeltaLux.value = sample.deltaLux
+                            _lightThresholdLux.value = sample.thresholdLux
+                        }
                 }
                 launch {
                     microphoneDriver.observeNoise()

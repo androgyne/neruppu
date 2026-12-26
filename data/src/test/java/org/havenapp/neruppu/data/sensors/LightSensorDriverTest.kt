@@ -156,4 +156,47 @@ class LightSensorDriverTest {
         verify { sensorManager.registerListener(any(), any(), any(), 2_000_000 as Int) }
         job.cancel()
     }
+    @Test
+    fun `TC-LGT-04 Samples expose deltas and trigger state for calibration`() = runTest {
+        val listenerSlot = slot<SensorEventListener>()
+        every {
+            sensorManager.registerListener(capture(listenerSlot), any(), any(), any() as Int)
+        } returns true
+        every { sensorManager.unregisterListener(any<SensorEventListener>()) } just Runs
+
+        val driver = LightSensorDriver(context)
+        val samples = mutableListOf<LightSample>()
+        val job = launch(Dispatchers.Unconfined) {
+            driver.observeLightSamples { 50 }.collect { samples.add(it) }
+        }
+
+        val constructor = SensorEvent::class.java.getDeclaredConstructor()
+        constructor.isAccessible = true
+        val event = constructor.newInstance()
+        val sensorField = SensorEvent::class.java.getField("sensor")
+        sensorField.set(event, lightSensor)
+        val valuesField = SensorEvent::class.java.getField("values")
+
+        valuesField.set(event, floatArrayOf(100f))
+        listenerSlot.captured.onSensorChanged(event)
+        assertEquals(1, samples.size)
+        assertEquals(0f, samples[0].deltaLux, 0.001f)
+        assertEquals(12.5f, samples[0].thresholdLux, 0.001f)
+        assertEquals(false, samples[0].triggered)
+
+        valuesField.set(event, floatArrayOf(105f))
+        listenerSlot.captured.onSensorChanged(event)
+        assertEquals(2, samples.size)
+        assertEquals(5f, samples[1].deltaLux, 0.001f)
+        assertEquals(false, samples[1].triggered)
+
+        valuesField.set(event, floatArrayOf(113f))
+        listenerSlot.captured.onSensorChanged(event)
+        assertEquals(3, samples.size)
+        assertEquals(13f, samples[2].deltaLux, 0.001f)
+        assertEquals(true, samples[2].triggered)
+
+        job.cancel()
+    }
+
 }
