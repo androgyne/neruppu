@@ -414,7 +414,11 @@ fun SettingsScreen(
                                     SensorCard(
                                         icon = Icons.Default.WbSunny,
                                         name = "Luminosity",
-                                        value = calibrationThresholdText(lightRatio),
+                                        value = when {
+                                            lightRatio >= 1f -> "Threshold reached"
+                                            lightRatio <= 0.01f -> "Stable"
+                                            else -> "${(lightRatio * 100f).roundToInt()}% of threshold"
+                                        },
                                         progress = (lightRatio / 2f).coerceIn(0f, 1f),
                                         color = NeruppuAmber,
                                         thresholdFraction = 0.5f,
@@ -424,7 +428,12 @@ fun SettingsScreen(
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "${lightLevel.roundToInt()} lx · Δ ${lightDeltaLux.roundToInt()} lx / ${lightThresholdLux.roundToInt()} lx",
+                                    text = "Current light: ${lightLevel.roundToInt()} lx",
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = "Triggers after a ${lightThresholdLux.roundToInt()} lx change",
                                     color = TextSecondary,
                                     style = MaterialTheme.typography.bodySmall
                                 )
