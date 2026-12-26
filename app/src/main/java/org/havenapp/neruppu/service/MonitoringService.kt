@@ -30,6 +30,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import org.havenapp.neruppu.BuildConfig
 import androidx.core.app.NotificationCompat
@@ -56,6 +57,7 @@ import org.havenapp.neruppu.domain.repository.MediaUploadRepository
 import org.havenapp.neruppu.domain.repository.SensorRepository
 import org.havenapp.neruppu.domain.usecase.HandleSensorEventUseCase
 import org.havenapp.neruppu.domain.usecase.AttachAudioToEventUseCase
+import org.havenapp.neruppu.domain.util.AccelerometerMotionTracker
 import org.havenapp.neruppu.domain.util.SensorSensitivity
 import org.havenapp.neruppu.worker.EventNotificationWorker
 import java.io.File
@@ -101,6 +103,15 @@ class MonitoringService : LifecycleService() {
 
     private val _audioLevel = MutableStateFlow(0f)
     val audioLevel: StateFlow<Float> = _audioLevel
+
+    private val _accelerometerLevel = MutableStateFlow(0f)
+    val accelerometerLevel: StateFlow<Float> = _accelerometerLevel
+
+    private val _accelerometerStable = MutableStateFlow(true)
+    val accelerometerStable: StateFlow<Boolean> = _accelerometerStable
+
+    private val accelerometerMotionTracker = AccelerometerMotionTracker()
+    private var lastAccelerometerUiUpdate = 0L
 
     private val _lightLevel = MutableStateFlow(0f)
     val lightLevel: StateFlow<Float> = _lightLevel
@@ -354,6 +365,7 @@ class MonitoringService : LifecycleService() {
         _isMonitoring.value = !_isMonitoring.value
         if (_isMonitoring.value) {
             Log.d("MonitoringService", "Monitoring ACTIVATED")
+            resetAccelerometerState()
             fastBaseline = 0f
             slowBaseline = 0f
             _audioThresholdRms.value = SensorSensitivity.audioThresholdRms(0f, microphoneSensitivityPercent)
@@ -367,6 +379,7 @@ class MonitoringService : LifecycleService() {
             updateNotification()
         } else {
             Log.d("MonitoringService", "Monitoring DEACTIVATED")
+            resetAccelerometerState()
             _lastGuardedTime.value = now
             getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
                 .edit()
@@ -399,6 +412,7 @@ class MonitoringService : LifecycleService() {
         _lightDeltaLux.value = 0f
         lightReferenceLux = 0f
         _lightThresholdLux.value = SensorSensitivity.MIN_LIGHT_CHANGE_LUX
+        resetAccelerometerState()
     }
 
 
@@ -434,12 +448,18 @@ class MonitoringService : LifecycleService() {
             sensorsJob = serviceScope.launch {
                 Log.v("MonitoringService", "Launching sensor flows...")
                 
-                val accelerometerFlow = accelerometerDriver.observeMotion()
+                val accelerometerFlow = accelerometerDriver.observeSamples()
                     .buffer()
-                    .onEach { magnitude ->
-                        Log.v("MonitoringService", "Motion event received")
-                        serviceScope.launch {
-                            handleEvent(SensorType.ACCELEROMETER, "Physical motion detected: Magnitude $magnitude")
+                    .onEach { sample ->
+                        applyAccelerometerSample(sample)
+                        if (sample.triggered) {
+                            Log.v("MonitoringService", "Motion event received")
+                            serviceScope.launch {
+                                handleEvent(
+                                    SensorType.ACCELEROMETER,
+                                    "Physical motion detected: Magnitude ${sample.magnitude}"
+                                )
+                            }
                         }
                     }
 
@@ -484,6 +504,23 @@ class MonitoringService : LifecycleService() {
                 }
             }
         }
+    }
+
+    private fun applyAccelerometerSample(sample: AccelerometerSample) {
+        val now = SystemClock.elapsedRealtime()
+        val state = accelerometerMotionTracker.update(sample.movementMagnitude, now)
+        if (state.moving != !_accelerometerStable.value || now - lastAccelerometerUiUpdate >= ACCELEROMETER_UI_UPDATE_MS) {
+            lastAccelerometerUiUpdate = now
+            _accelerometerLevel.value = state.level
+            _accelerometerStable.value = !state.moving
+        }
+    }
+
+    private fun resetAccelerometerState() {
+        accelerometerMotionTracker.reset()
+        lastAccelerometerUiUpdate = 0L
+        _accelerometerLevel.value = 0f
+        _accelerometerStable.value = true
     }
 
     private fun applyLightSample(sample: org.havenapp.neruppu.data.sensors.LightSample) {
@@ -745,5 +782,6 @@ class MonitoringService : LifecycleService() {
         const val NOTIFICATION_ID = 1
         const val CHANNEL_ID = "monitoring_channel"
         const val ACTION_STOP_SERVICE = "org.havenapp.neruppu.STOP_SERVICE"
+        private const val ACCELEROMETER_UI_UPDATE_MS = 100L
     }
 }

@@ -64,6 +64,7 @@ fun DashboardScreen(
     audioLevel: Float,
     lightLevel: Float,
     accelerometerStable: Boolean,
+    accelerometerLevel: Float = 0f,
     onToggleMonitoring: () -> Unit,
     sessionStartTime: Long = 0L,
     lastGuardedTime: Long = 0L,
@@ -139,6 +140,7 @@ fun DashboardScreen(
                             audioLevel = audioLevel,
                             lightLevel = lightLevel,
                             accelerometerStable = accelerometerStable,
+                            accelerometerLevel = accelerometerLevel,
                             motionThresholdPercent = motionThresholdPercent,
                             audioThresholdRms = audioThresholdRms,
                             capabilities = capabilities,
@@ -320,6 +322,7 @@ fun SensorGrid(
     audioLevel: Float,
     lightLevel: Float,
     accelerometerStable: Boolean,
+    accelerometerLevel: Float = 0f,
     motionThresholdPercent: Float = 15f,
     audioThresholdRms: Float = 200f,
     capabilities: SensorCapabilities = SensorCapabilities(),
@@ -375,7 +378,7 @@ fun SensorGrid(
                     icon = Icons.Default.OpenWith,
                     name = "Accelerometer",
                     value = if (accelerometerStable) "Stable" else "Moving",
-                    progress = if (accelerometerStable) 0.05f else 0.8f,
+                    progress = accelerometerLevel.coerceIn(0f, 1f),
                     color = NeruppuGreen
                 )
             )
