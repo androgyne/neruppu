@@ -72,6 +72,7 @@ import org.havenapp.neruppu.domain.repository.MediaUploadRepository
 import org.havenapp.neruppu.domain.repository.SensorRepository
 import org.havenapp.neruppu.domain.usecase.HandleSensorEventUseCase
 import org.havenapp.neruppu.domain.usecase.AttachAudioToEventUseCase
+import org.havenapp.neruppu.domain.util.AccelerometerMotionTracker
 import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.SensorSensitivity
 import org.havenapp.neruppu.domain.util.VideoDuration
@@ -127,6 +128,22 @@ class MonitoringService : LifecycleService() {
     private val _lightLevel = MutableStateFlow(0f)
     val lightLevel: StateFlow<Float> = _lightLevel
 
+    private val _lightDeltaLux = MutableStateFlow(0f)
+    val lightDeltaLux: StateFlow<Float> = _lightDeltaLux
+
+    private val _lightThresholdLux = MutableStateFlow(SensorSensitivity.MIN_LIGHT_CHANGE_LUX)
+    val lightThresholdLux: StateFlow<Float> = _lightThresholdLux
+
+    private val _accelerometerRatio = MutableStateFlow(0f)
+    val accelerometerRatio: StateFlow<Float> = _accelerometerRatio
+
+    private val _accelerometerThresholdReached = MutableStateFlow(false)
+    val accelerometerThresholdReached: StateFlow<Boolean> = _accelerometerThresholdReached
+
+    private val accelerometerMotionTracker =
+        AccelerometerMotionTracker(AccelerometerDriver.DEFAULT_EVENT_THRESHOLD)
+    private var lastAccelerometerUiUpdate = 0L
+
     private val _motionThresholdPercent = MutableStateFlow(SensorSensitivity.motionThresholdPercent(50))
     val motionThresholdPercent: StateFlow<Float> = _motionThresholdPercent
 
@@ -168,7 +185,7 @@ class MonitoringService : LifecycleService() {
                     updatePrefValues()
                     startMonitoring()
                 }
-                "camera_sensitivity_percent", "microphone_sensitivity_percent", "save_photos", "save_photos_scope" -> {
+                "camera_sensitivity_percent", "microphone_sensitivity_percent", "light_sensitivity_percent", "save_photos", "save_photos_scope" -> {
                     Log.d("MonitoringService", "Prefs changed ($key), updating values...")
                     updatePrefValues()
                 }
@@ -212,6 +229,11 @@ class MonitoringService : LifecycleService() {
     private var photoCaptureScopePref = PhotoCaptureScope.DEFAULT
     private var cameraSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
     private var microphoneSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
+    private var lightSensitivityPercent = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
+    private var lightReferenceLux = 0f
+    private var pendingLightDeltaLux = 0f
+    private var pendingLightThresholdLux = SensorSensitivity.MIN_LIGHT_CHANGE_LUX
+    private var lightHoldJob: Job? = null
     private var localNotificationsEnabledPref = true
     private var videoDurationSecondsPref = VideoDuration.DEFAULT_SECONDS
     private var useFrontCameraPref = false
@@ -256,6 +278,10 @@ class MonitoringService : LifecycleService() {
             "microphone_sensitivity_percent",
             SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
         ).coerceIn(0, 100)
+        lightSensitivityPercent = prefs.getInt(
+            "light_sensitivity_percent",
+            SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT
+        ).coerceIn(0, 100)
         localNotificationsEnabledPref = prefs.getBoolean(
             "local_notifications",
             prefs.getBoolean("push_alerts", true)
@@ -278,6 +304,13 @@ class MonitoringService : LifecycleService() {
         )
         _motionThresholdPercent.value = SensorSensitivity.motionThresholdPercent(cameraSensitivityPercent)
         _audioThresholdRms.value = SensorSensitivity.audioThresholdRms(slowBaseline, microphoneSensitivityPercent)
+        pendingLightThresholdLux = SensorSensitivity.lightChangeThreshold(
+            lightReferenceLux,
+            lightSensitivityPercent
+        )
+        if (lightHoldJob?.isActive != true) {
+            _lightThresholdLux.value = pendingLightThresholdLux
+        }
         mediaStorageLimitMbPref = MediaStorageLimit.sanitize(
             prefs.getInt("media_storage_limit_mb", MediaStorageLimit.DEFAULT_MB)
         )
@@ -751,6 +784,7 @@ class MonitoringService : LifecycleService() {
             batteryAlertTracker.reset()
             updateCooldownRemaining()
             startCooldownTicker()
+            resetAccelerometerState()
             fastBaseline = 0f
             slowBaseline = 0f
             _audioThresholdRms.value = SensorSensitivity.audioThresholdRms(0f, microphoneSensitivityPercent)
@@ -765,6 +799,7 @@ class MonitoringService : LifecycleService() {
         } else {
             Log.d("MonitoringService", "Monitoring DEACTIVATED")
             stopCooldownTicker()
+            resetAccelerometerState()
             _lastGuardedTime.value = now
             getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
                 .edit()
@@ -831,6 +866,14 @@ class MonitoringService : LifecycleService() {
         isRecordingAudio.set(false)
         _audioLevel.value = 0f
         _lightLevel.value = 0f
+        lightHoldJob?.cancel()
+        lightHoldJob = null
+        pendingLightDeltaLux = 0f
+        pendingLightThresholdLux = SensorSensitivity.MIN_LIGHT_CHANGE_LUX
+        _lightDeltaLux.value = 0f
+        lightReferenceLux = 0f
+        _lightThresholdLux.value = SensorSensitivity.MIN_LIGHT_CHANGE_LUX
+        resetAccelerometerState()
         cameraManager.setPreRollActive(false)
         releaseExtraSensorListeners()
     }
@@ -873,13 +916,19 @@ class MonitoringService : LifecycleService() {
                 Log.v("MonitoringService", "Launching sensor flows...")
                 
                 if (accelerometerEnabledPref) {
-                    val accelerometerFlow = accelerometerDriver.observeMotion()
+                    val accelerometerFlow = accelerometerDriver.observeSamples()
                         .buffer()
-                        .onEach { magnitude ->
-                            Log.v("MonitoringService", "Motion event received")
-                            if (_isMonitoring.value) {
-                                serviceScope.launch {
-                                    handleEvent(SensorType.ACCELEROMETER, "Physical motion detected: Magnitude $magnitude")
+                        .onEach { sample ->
+                            applyAccelerometerSample(sample)
+                            if (sample.triggered) {
+                                Log.v("MonitoringService", "Motion event received")
+                                if (_isMonitoring.value) {
+                                    serviceScope.launch {
+                                        handleEvent(
+                                            SensorType.ACCELEROMETER,
+                                            "Physical motion detected: Magnitude ${sample.movementMagnitude}"
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -887,14 +936,16 @@ class MonitoringService : LifecycleService() {
                 }
 
                 if (lightEnabledPref) {
-                    val lightFlow = lightSensorDriver.observeLightChanges()
+                    val lightFlow = lightSensorDriver.observeLightSamples { lightSensitivityPercent }
                         .buffer()
-                        .onEach { lux ->
-                            _lightLevel.value = lux
-                            Log.v("MonitoringService", "Light event received")
-                            if (_isMonitoring.value) {
-                                serviceScope.launch {
-                                    handleEvent(SensorType.LIGHT, "Light change detected: $lux lux")
+                        .onEach { sample ->
+                            applyLightSample(sample)
+                            if (sample.triggered) {
+                                Log.v("MonitoringService", "Light event received")
+                                if (_isMonitoring.value) {
+                                    serviceScope.launch {
+                                        handleEvent(SensorType.LIGHT, "Light change detected: ${sample.lux} lux")
+                                    }
                                 }
                             }
                         }
@@ -934,9 +985,9 @@ class MonitoringService : LifecycleService() {
                 uiSensorsJob = serviceScope.launch {
                     if (lightEnabledPref) {
                         launch {
-                            lightSensorDriver.observeLightChanges()
+                            lightSensorDriver.observeLightSamples { lightSensitivityPercent }
                                 .conflate()
-                                .collect { _lightLevel.value = it }
+                                .collect { sample -> applyLightSample(sample) }
                         }
                     } else {
                         _lightLevel.value = 0f
@@ -951,6 +1002,53 @@ class MonitoringService : LifecycleService() {
                         _audioLevel.value = 0f
                     }
                 }
+            }
+        }
+    }
+
+    private fun applyAccelerometerSample(sample: AccelerometerSample) {
+        val now = SystemClock.elapsedRealtime()
+        val state = accelerometerMotionTracker.update(sample.movementMagnitude, now)
+        if (state.thresholdReached != _accelerometerThresholdReached.value ||
+            now - lastAccelerometerUiUpdate >= ACCELEROMETER_UI_UPDATE_MS
+        ) {
+            lastAccelerometerUiUpdate = now
+            _accelerometerRatio.value = state.ratio
+            _accelerometerThresholdReached.value = state.thresholdReached
+        }
+    }
+
+    private fun resetAccelerometerState() {
+        accelerometerMotionTracker.reset()
+        lastAccelerometerUiUpdate = 0L
+        _accelerometerRatio.value = 0f
+        _accelerometerThresholdReached.value = false
+    }
+
+    private fun applyLightSample(sample: LightSample) {
+        _lightLevel.value = sample.lux
+        if (sample.triggered) {
+            lightReferenceLux = sample.lux
+            pendingLightDeltaLux = 0f
+            pendingLightThresholdLux = SensorSensitivity.lightChangeThreshold(
+                sample.lux,
+                lightSensitivityPercent
+            )
+            _lightDeltaLux.value = sample.deltaLux
+            _lightThresholdLux.value = sample.thresholdLux
+            lightHoldJob?.cancel()
+            lightHoldJob = serviceScope.launch {
+                delay(LIGHT_THRESHOLD_HOLD_MS)
+                _lightDeltaLux.value = pendingLightDeltaLux
+                _lightThresholdLux.value = pendingLightThresholdLux
+            }
+        } else {
+            lightReferenceLux = sample.referenceLux
+            pendingLightDeltaLux = sample.deltaLux
+            pendingLightThresholdLux = sample.thresholdLux
+            if (lightHoldJob?.isActive != true) {
+                _lightDeltaLux.value = sample.deltaLux
+                _lightThresholdLux.value = sample.thresholdLux
             }
         }
     }
@@ -1314,5 +1412,7 @@ class MonitoringService : LifecycleService() {
         private const val COOLDOWN_MIN_SECONDS = 3
         private const val COOLDOWN_MAX_SECONDS = 120
         private const val BATTERY_CHECK_INTERVAL_MS = 60_000L
+        private const val ACCELEROMETER_UI_UPDATE_MS = 100L
+        private const val LIGHT_THRESHOLD_HOLD_MS = 1_000L
     }
 }

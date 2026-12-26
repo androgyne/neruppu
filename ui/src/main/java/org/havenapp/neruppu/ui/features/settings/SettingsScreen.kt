@@ -109,6 +109,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import org.havenapp.neruppu.core.ui.theme.BackgroundPrimary
 import org.havenapp.neruppu.core.ui.theme.BackgroundSecondary
 import org.havenapp.neruppu.core.ui.theme.BorderTertiary
+import org.havenapp.neruppu.core.ui.theme.NeruppuAmber
 import org.havenapp.neruppu.core.ui.theme.NeruppuBlue
 import org.havenapp.neruppu.core.ui.theme.NeruppuGreen
 import org.havenapp.neruppu.core.ui.theme.NeruppuOrange
@@ -123,6 +124,7 @@ import org.havenapp.neruppu.domain.util.HeartbeatInterval
 import org.havenapp.neruppu.domain.util.PhotoCaptureScope
 import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.VideoDuration
+import org.havenapp.neruppu.domain.util.SensorSensitivity
 import org.havenapp.neruppu.ui.components.ScreenHeader
 import org.havenapp.neruppu.ui.components.SensorCard
 import kotlin.math.roundToInt
@@ -144,6 +146,8 @@ fun SettingsScreen(
     onMicrophoneSensitivityChange: (Int) -> Unit,
     localNotifications: Boolean,
     onLocalNotificationsToggle: (Boolean) -> Unit,
+    lightSensitivityPercent: Int = SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT,
+    onLightSensitivityChange: (Int) -> Unit = {},
     savePhotos: Boolean,
     onSavePhotosToggle: (Boolean) -> Unit,
     photoCaptureScope: String = PhotoCaptureScope.MOTION_ONLY,
@@ -182,6 +186,9 @@ fun SettingsScreen(
     audioLevel: Float = 0f,
     motionThresholdPercent: Float = 15f,
     audioThresholdRms: Float = 200f,
+    lightLevel: Float = 0f,
+    lightDeltaLux: Float = 0f,
+    lightThresholdLux: Float = SensorSensitivity.MIN_LIGHT_CHANGE_LUX,
     storageLimitMb: Int = MediaStorageLimit.DEFAULT_MB,
     onStorageLimitChange: (Int) -> Unit = {},
     storageUsedBytes: Long = 0L,
@@ -340,7 +347,10 @@ fun SettingsScreen(
                     }
                 }
 
-                if (capabilities.hasCamera || capabilities.hasMicrophone) {
+                val showCameraSensitivity = capabilities.hasCamera && motionEnabled
+                val showMicrophoneSensitivity = capabilities.hasMicrophone && soundEnabled
+                val showLightSensitivity = capabilities.hasLight && lightEnabled
+                if (showCameraSensitivity || showMicrophoneSensitivity || showLightSensitivity) {
                     SectionTitle("Sensitivity")
                     Column(
                         modifier = Modifier
@@ -349,7 +359,7 @@ fun SettingsScreen(
                             .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp))
                             .padding(12.dp)
                     ) {
-                        if (capabilities.hasCamera) {
+                        if (showCameraSensitivity) {
                             SliderWrap(
                                 label = "Camera motion sensitivity",
                                 value = cameraSensitivityPercent / 100f,
@@ -368,10 +378,10 @@ fun SettingsScreen(
                                 onValueChange = onCameraSensitivityChange
                             )
                         }
-                        if (capabilities.hasCamera && capabilities.hasMicrophone) {
+                        if (showCameraSensitivity && showMicrophoneSensitivity) {
                             Spacer(modifier = Modifier.height(14.dp))
                         }
-                        if (capabilities.hasMicrophone) {
+                        if (showMicrophoneSensitivity) {
                             SliderWrap(
                                 label = "Microphone sensitivity",
                                 value = microphoneSensitivityPercent / 100f,
@@ -388,6 +398,28 @@ fun SettingsScreen(
                             SensitivityPresets(
                                 currentPercent = microphoneSensitivityPercent,
                                 onValueChange = onMicrophoneSensitivityChange
+                            )
+                        }
+                        if (showLightSensitivity) {
+                            if (showCameraSensitivity || showMicrophoneSensitivity) {
+                                Spacer(modifier = Modifier.height(14.dp))
+                            }
+                            SliderWrap(
+                                label = "Light sensitivity",
+                                value = lightSensitivityPercent / 100f,
+                                onValueChange = { onLightSensitivityChange((it * 100).roundToInt().coerceIn(0, 100)) },
+                                displayValue = "$lightSensitivityPercent %",
+                                color = NeruppuAmber
+                            )
+                            Text(
+                                text = "Higher = more sensitive",
+                                color = TextSecondary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            SensitivityPresets(
+                                currentPercent = lightSensitivityPercent,
+                                onValueChange = onLightSensitivityChange
                             )
                         }
 
@@ -428,38 +460,91 @@ fun SettingsScreen(
 
                         if (calibrationActive) {
                             Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                if (capabilities.hasCamera) {
+                            val calibrationCards = buildList {
+                                if (capabilities.hasCamera && motionEnabled) {
                                     val ratio = if (motionThresholdPercent > 0f) {
                                         motionLevel.toFloat() / motionThresholdPercent
                                     } else 0f
-                                    SensorCard(
-                                        icon = Icons.Default.CameraAlt,
-                                        name = "Motion",
-                                        value = calibrationThresholdText(ratio),
-                                        progress = (ratio / 2f).coerceIn(0f, 1f),
-                                        color = NeruppuOrange,
-                                        thresholdFraction = 0.5f,
-                                        modifier = Modifier.weight(1f)
+                                    add(
+                                        CalibrationCardData(
+                                            icon = Icons.Default.CameraAlt,
+                                            name = "Motion",
+                                            value = calibrationThresholdText(ratio),
+                                            progress = (ratio / 2f).coerceIn(0f, 1f),
+                                            color = NeruppuOrange
+                                        )
                                     )
                                 }
-                                if (capabilities.hasMicrophone) {
+                                if (capabilities.hasMicrophone && soundEnabled) {
                                     val ratio = if (audioThresholdRms > 0f) {
                                         audioLevel / audioThresholdRms
                                     } else 0f
-                                    SensorCard(
-                                        icon = Icons.Default.Mic,
-                                        name = "Sound",
-                                        value = calibrationThresholdText(ratio),
-                                        progress = (ratio / 2f).coerceIn(0f, 1f),
-                                        color = NeruppuBlue,
-                                        thresholdFraction = 0.5f,
-                                        modifier = Modifier.weight(1f)
+                                    add(
+                                        CalibrationCardData(
+                                            icon = Icons.Default.Mic,
+                                            name = "Sound",
+                                            value = calibrationThresholdText(ratio),
+                                            progress = (ratio / 2f).coerceIn(0f, 1f),
+                                            color = NeruppuBlue
+                                        )
                                     )
                                 }
+                                if (capabilities.hasLight && lightEnabled) {
+                                    val ratio = if (lightThresholdLux > 0f) {
+                                        lightDeltaLux / lightThresholdLux
+                                    } else 0f
+                                    add(
+                                        CalibrationCardData(
+                                            icon = Icons.Default.WbSunny,
+                                            name = "Luminosity",
+                                            value = when {
+                                                ratio >= 1f -> "Threshold reached"
+                                                ratio <= 0.01f -> "Stable"
+                                                else -> "${(ratio * 100f).roundToInt()}% of threshold"
+                                            },
+                                            progress = (ratio / 2f).coerceIn(0f, 1f),
+                                            color = NeruppuAmber
+                                        )
+                                    )
+                                }
+                            }
+                            if (calibrationCards.isNotEmpty()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    calibrationCards.chunked(2).forEach { rowCards ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            rowCards.forEach { card ->
+                                                SensorCard(
+                                                    icon = card.icon,
+                                                    name = card.name,
+                                                    value = card.value,
+                                                    progress = card.progress,
+                                                    color = card.color,
+                                                    thresholdFraction = 0.5f,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                            if (rowCards.size == 1 && calibrationCards.size > 1) {
+                                                Spacer(modifier = Modifier.weight(1f))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (capabilities.hasLight && lightEnabled) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Current light: ${lightLevel.roundToInt()} lx",
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = "Triggers after a ${lightThresholdLux.roundToInt()} lx change",
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                             }
                         }
                     }
@@ -1468,6 +1553,14 @@ private fun SensitivityPresets(
         }
     }
 }
+
+private data class CalibrationCardData(
+    val icon: ImageVector,
+    val name: String,
+    val value: String,
+    val progress: Float,
+    val color: Color
+)
 
 private fun calibrationThresholdText(ratio: Float): String =
     if (ratio >= 1f) "Threshold reached" else "${(ratio * 100f).roundToInt()}% of threshold"

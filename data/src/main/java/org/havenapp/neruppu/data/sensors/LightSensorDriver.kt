@@ -26,14 +26,25 @@ import android.util.Log
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import org.havenapp.neruppu.domain.util.SensorSensitivity
+
+data class LightSample(
+    val lux: Float,
+    val referenceLux: Float,
+    val thresholdLux: Float,
+    val deltaLux: Float,
+    val triggered: Boolean
+)
 
 class LightSensorDriver(context: Context) {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
 
     private class LightListener(
-        private val threshold: Float,
-        private val onLightChange: (Float) -> Unit,
+        private val sensitivityProvider: () -> Int,
+        private val onSample: (LightSample) -> Unit,
     ) : SensorEventListener {
         private var lastValue: Float? = null
         override fun onSensorChanged(event: SensorEvent?) {
@@ -41,25 +52,55 @@ class LightSensorDriver(context: Context) {
                 val currentValue = event.values[0]
                 val previousValue = lastValue
                 if (previousValue == null) {
-                    // First reading is the baseline, not a change event.
                     lastValue = currentValue
+                    val threshold = SensorSensitivity.lightChangeThreshold(
+                        currentValue,
+                        sensitivityProvider()
+                    )
+                    onSample(
+                        LightSample(
+                            lux = currentValue,
+                            referenceLux = currentValue,
+                            thresholdLux = threshold,
+                            deltaLux = 0f,
+                            triggered = false
+                        )
+                    )
                     return
                 }
-                if (kotlin.math.abs(currentValue - previousValue) > threshold) {
+                val threshold = SensorSensitivity.lightChangeThreshold(
+                    previousValue,
+                    sensitivityProvider()
+                )
+                val delta = kotlin.math.abs(currentValue - previousValue)
+                val triggered = delta > threshold
+                if (triggered) {
                     lastValue = currentValue
-                    onLightChange(currentValue)
                 }
+                onSample(
+                    LightSample(
+                        lux = currentValue,
+                        referenceLux = previousValue,
+                        thresholdLux = threshold,
+                        deltaLux = delta,
+                        triggered = triggered
+                    )
+                )
             }
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
     }
 
-    fun observeLightChanges(threshold: Float = 2f): Flow<Float> = callbackFlow {
+    fun observeLightSamples(
+        sensitivityPercentProvider: () -> Int = { SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT }
+    ): Flow<LightSample> = callbackFlow {
         Log.d("LightSensorDriver", "Registering light sensor listener")
-        val listener = LightListener(threshold) { lux ->
-            Log.d("LightSensorDriver", "Light change detected: $lux lux")
-            trySend(lux)
+        val listener = LightListener(sensitivityPercentProvider) { sample ->
+            if (sample.triggered) {
+                Log.d("LightSensorDriver", "Light change detected: ${sample.lux} lux")
+            }
+            trySend(sample)
         }
 
         val registered = sensorManager.registerListener(
@@ -79,4 +120,10 @@ class LightSensorDriver(context: Context) {
             sensorManager.unregisterListener(listener)
         }
     }
+
+    fun observeLightChanges(
+        sensitivityPercentProvider: () -> Int = { SensorSensitivity.DEFAULT_SENSITIVITY_PERCENT }
+    ): Flow<Float> = observeLightSamples(sensitivityPercentProvider)
+        .filter { it.triggered }
+        .map { it.lux }
 }

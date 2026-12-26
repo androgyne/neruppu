@@ -218,7 +218,11 @@ class MainActivity : ComponentActivity() {
         val isMonitoring by (service?.isMonitoring ?: emptyBool).collectAsState()
         val motionLevel by (service?.motionLevel ?: emptyDouble).collectAsState()
         val audioLevel by (service?.audioLevel ?: emptyFloat).collectAsState()
+        val accelerometerRatio by (service?.accelerometerRatio ?: emptyFloat).collectAsState()
+        val accelerometerThresholdReached by (service?.accelerometerThresholdReached ?: emptyBool).collectAsState()
         val lightLevel by (service?.lightLevel ?: emptyFloat).collectAsState()
+        val lightDeltaLux by (service?.lightDeltaLux ?: emptyFloat).collectAsState()
+        val lightThresholdLux by (service?.lightThresholdLux ?: emptyFloat).collectAsState()
         val sessionStartTime by (service?.sessionStartTime ?: emptyLong).collectAsState()
         val lastGuardedTime by (service?.lastGuardedTime ?: emptyLong).collectAsState()
         val motionThresholdPercent by (service?.motionThresholdPercent ?: emptyFloat).collectAsState()
@@ -238,6 +242,9 @@ class MainActivity : ComponentActivity() {
             mutableStateOf(
                 prefs.getBoolean("local_notifications", prefs.getBoolean("push_alerts", true))
             )
+        }
+        var lightSensitivityPercent by remember {
+            mutableIntStateOf(prefs.getInt("light_sensitivity_percent", 50))
         }
         var savePhotos by remember { mutableStateOf(prefs.getBoolean("save_photos", true)) }
         var cameraLensMode by remember {
@@ -371,7 +378,10 @@ class MainActivity : ComponentActivity() {
                                 motionLevel = motionLevel,
                                 audioLevel = audioLevel,
                                 lightLevel = lightLevel,
-                                accelerometerStable = true,
+                                lightDeltaLux = lightDeltaLux,
+                                lightThresholdLux = lightThresholdLux,
+                                accelerometerRatio = accelerometerRatio,
+                                accelerometerThresholdReached = accelerometerThresholdReached,
                                     onToggleMonitoring = {
                                         if (!isMonitoring) {
                                             val hasCamera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -391,7 +401,10 @@ class MainActivity : ComponentActivity() {
                                 cooldownRemainingSeconds = cooldownRemainingSeconds,
                                 motionThresholdPercent = motionThresholdPercent,
                                 audioThresholdRms = audioThresholdRms,
-                                capabilities = sensorCapabilities
+                                capabilities = sensorCapabilities,
+                                motionEnabled = motionEnabled,
+                                soundEnabled = soundEnabled,
+                                lightEnabled = lightEnabled
                             )
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -436,6 +449,11 @@ class MainActivity : ComponentActivity() {
                             onMicrophoneSensitivityChange = {
                                 microphoneSensitivityPercent = it
                                 prefs.edit().putInt("microphone_sensitivity_percent", it).apply()
+                            },
+                            lightSensitivityPercent = lightSensitivityPercent,
+                            onLightSensitivityChange = {
+                                lightSensitivityPercent = it
+                                prefs.edit().putInt("light_sensitivity_percent", it).apply()
                             },
                             localNotifications = localNotifications,
                             onLocalNotificationsToggle = {
@@ -526,6 +544,9 @@ class MainActivity : ComponentActivity() {
                             audioLevel = audioLevel,
                             motionThresholdPercent = motionThresholdPercent,
                             audioThresholdRms = audioThresholdRms,
+                            lightLevel = lightLevel,
+                            lightDeltaLux = lightDeltaLux,
+                            lightThresholdLux = lightThresholdLux,
                             storageLimitMb = storageLimitMb,
                             onStorageLimitChange = { requested ->
                                 val sanitized = MediaStorageLimit.sanitize(requested)
