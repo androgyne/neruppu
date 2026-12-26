@@ -372,6 +372,7 @@ class MainActivity : ComponentActivity() {
                             val sessionStartTime by service.sessionStartTime.collectAsState()
                             val lastGuardedTime by service.lastGuardedTime.collectAsState()
                             val cooldownRemainingSeconds by service.cooldownRemainingSeconds.collectAsState()
+                            val cooldownSource by service.cooldownSource.collectAsState()
 
                             DashboardScreen(
                                 isMonitoring = isMonitoring,
@@ -399,6 +400,7 @@ class MainActivity : ComponentActivity() {
                                 sessionStartTime = sessionStartTime,
                                 lastGuardedTime = lastGuardedTime,
                                 cooldownRemainingSeconds = cooldownRemainingSeconds,
+                                cooldownSource = cooldownSource,
                                 motionThresholdPercent = motionThresholdPercent,
                                 audioThresholdRms = audioThresholdRms,
                                 capabilities = sensorCapabilities,

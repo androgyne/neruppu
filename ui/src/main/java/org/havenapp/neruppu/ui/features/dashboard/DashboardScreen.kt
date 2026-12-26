@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.havenapp.neruppu.core.ui.theme.*
 import org.havenapp.neruppu.domain.model.SensorCapabilities
+import org.havenapp.neruppu.domain.model.SensorType
 import org.havenapp.neruppu.domain.util.SensorSensitivity
 import org.havenapp.neruppu.ui.R
 import org.havenapp.neruppu.ui.components.BigButton
@@ -75,6 +76,7 @@ fun DashboardScreen(
     // Camera integration
     useFrontCamera: Boolean = false,
     cooldownRemainingSeconds: Int = 0,
+    cooldownSource: SensorType? = null,
     motionThresholdPercent: Float = 15f,
     audioThresholdRms: Float = 200f,
     capabilities: SensorCapabilities = SensorCapabilities(),
@@ -104,7 +106,8 @@ fun DashboardScreen(
                 isMonitoring = isMonitoring,
                 sessionStartTime = sessionStartTime,
                 lastGuardedTime = lastGuardedTime,
-                cooldownRemainingSeconds = cooldownRemainingSeconds
+                cooldownRemainingSeconds = cooldownRemainingSeconds,
+                cooldownSource = cooldownSource
             )
 
             Column(
@@ -232,7 +235,8 @@ fun ShieldHero(
     isMonitoring: Boolean,
     sessionStartTime: Long,
     lastGuardedTime: Long,
-    cooldownRemainingSeconds: Int = 0
+    cooldownRemainingSeconds: Int = 0,
+    cooldownSource: SensorType? = null
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val pulseAlpha by infiniteTransition.animateFloat(
@@ -360,9 +364,10 @@ fun ShieldHero(
                     tint = NeruppuAmber,
                     modifier = Modifier.size(16.dp)
                 )
+                val sourceLabel = cooldownSourceLabel(cooldownSource)
                 Column {
                     Text(
-                        text = "Cooldown active",
+                        text = if (sourceLabel != null) "Cooldown active · $sourceLabel" else "Cooldown active",
                         color = NeruppuAmber,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
@@ -376,6 +381,21 @@ fun ShieldHero(
             }
         }
     }
+}
+
+private fun cooldownSourceLabel(source: SensorType?): String? = when (source) {
+    SensorType.CAMERA_MOTION -> "Motion"
+    SensorType.MICROPHONE -> "Sound"
+    SensorType.LIGHT -> "Luminosity"
+    SensorType.ACCELEROMETER -> "Accelerometer"
+    SensorType.WIFI -> "Wi-Fi"
+    SensorType.POWER -> "Charger"
+    SensorType.BATTERY -> "Battery"
+    SensorType.HEARTBEAT -> "Heartbeat"
+    SensorType.MONITORING_START -> "Start monitoring"
+    SensorType.MONITORING_STOP -> "Stop monitoring"
+    SensorType.BAROMETER -> "Barometer"
+    null -> null
 }
 
 @Composable

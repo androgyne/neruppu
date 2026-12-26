@@ -131,6 +131,34 @@ class MonitoringServiceTest {
         
         coVerify(exactly = 1) { handleUseCase.execute(any()) }
         coVerify(exactly = 1) { mediaUploadRepository.enqueueUpload(1L) }
+        assertEquals(SensorType.CAMERA_MOTION, service.cooldownSource.value)
+        assertTrue(service.cooldownRemainingSeconds.value > 0)
+    }
+
+    @Test
+    fun `TC-SVC-COOL-01 Start and stop events arm cooldown with their source`() = runTest(testDispatcher) {
+        service.toggleMonitoring()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        assertEquals(SensorType.MONITORING_START, service.cooldownSource.value)
+        assertTrue(service.cooldownRemainingSeconds.value > 0)
+        coVerify(exactly = 1) { handleUseCase.execute(any()) }
+
+        // A sensor event arriving during the start-event cooldown must be suppressed.
+        val motionIntent = Intent(RuntimeEnvironment.getApplication(), MonitoringService::class.java).apply {
+            action = "TRIGGER_MOTION_EVENT"
+            putExtra("motion_level", 20.0)
+        }
+        service.onStartCommand(motionIntent, 0, 1)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        coVerify(exactly = 1) { handleUseCase.execute(any()) }
+        assertEquals(SensorType.MONITORING_START, service.cooldownSource.value)
+
+        service.toggleMonitoring()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        assertEquals(SensorType.MONITORING_STOP, service.cooldownSource.value)
+        assertTrue(service.cooldownRemainingSeconds.value > 0)
     }
 
     @Test
