@@ -23,8 +23,8 @@ object VideoDuration {
     const val DEFAULT_SECONDS = 10
     val PRESETS_SECONDS: List<Int> = listOf(5, 10, 20, 30)
 
-    // CameraX Quality.SD video plus AAC audio, roughly 2.16 Mbps total.
-    private const val ESTIMATED_MB_PER_SECOND = 0.27f
+    // 1.5 Mbps HD video plus ~128 kbps AAC audio.
+    private const val ESTIMATED_MB_PER_SECOND = 0.2035f
 
     fun sanitize(seconds: Int): Int =
         if (seconds in PRESETS_SECONDS) seconds else DEFAULT_SECONDS
