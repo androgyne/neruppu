@@ -66,7 +66,9 @@ fun DashboardScreen(
     sessionStartTime: Long = 0L,
     lastGuardedTime: Long = 0L,
     // Camera integration
-    useFrontCamera: Boolean = false
+    useFrontCamera: Boolean = false,
+    isDarkTheme: Boolean = false,
+    onToggleTheme: () -> Unit = {}
 ) {
     Box(
         modifier = Modifier
@@ -78,7 +80,7 @@ fun DashboardScreen(
                 .fillMaxSize()
         ) {
             // Status Bar & Topbar
-            DashboardTopbar()
+            DashboardTopbar(isDarkTheme = isDarkTheme, onToggleTheme = onToggleTheme)
 
             // Shield Hero Section
             ShieldHero(isMonitoring = isMonitoring, sessionStartTime = sessionStartTime, lastGuardedTime = lastGuardedTime)
@@ -145,7 +147,10 @@ fun DashboardScreen(
 
 
 @Composable
-fun DashboardTopbar() {
+fun DashboardTopbar(
+    isDarkTheme: Boolean = false,
+    onToggleTheme: () -> Unit = {}
+) {
     Column {
         // Topbar
         Row(
@@ -176,6 +181,13 @@ fun DashboardTopbar() {
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp
+                )
+            }
+            IconButton(onClick = onToggleTheme) {
+                Icon(
+                    imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                    contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
+                    tint = Neruppu.colors.textSecondary
                 )
             }
         }

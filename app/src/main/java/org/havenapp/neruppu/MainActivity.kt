@@ -272,6 +272,11 @@ class MainActivity : ComponentActivity() {
                             val sessionStartTime by service.sessionStartTime.collectAsState()
                             val lastGuardedTime by service.lastGuardedTime.collectAsState()
 
+                            val effectiveDarkTheme = when (themeMode) {
+                                "dark" -> true
+                                "light" -> false
+                                else -> isSystemInDarkTheme()
+                            }
                             DashboardScreen(
                                 isMonitoring = isMonitoring,
                                 motionLevel = motionLevel,
@@ -293,7 +298,11 @@ class MainActivity : ComponentActivity() {
                                     },
                                 useFrontCamera = useFrontCamera,
                                 sessionStartTime = sessionStartTime,
-                                lastGuardedTime = lastGuardedTime
+                                lastGuardedTime = lastGuardedTime,
+                                isDarkTheme = effectiveDarkTheme,
+                                onToggleTheme = {
+                                    onThemeModeChange(if (effectiveDarkTheme) "light" else "dark")
+                                }
                             )
 
                             val lifecycleOwner = LocalLifecycleOwner.current
