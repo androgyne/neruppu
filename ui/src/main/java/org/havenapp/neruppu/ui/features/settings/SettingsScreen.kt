@@ -267,7 +267,7 @@ fun SettingsScreen(
                         label = "Save photos",
                         subLabel = when {
                             !savePhotos -> "Save photos off"
-                            photoCaptureScope == PhotoCaptureScope.ALL_EVENTS -> "All events"
+                            photoCaptureScope == PhotoCaptureScope.ALL_EVENTS -> "All sensor events"
                             else -> "Motion detection only"
                         },
                         checked = savePhotos,
@@ -299,7 +299,7 @@ fun SettingsScreen(
                         ) {
                             listOf(
                                 PhotoCaptureScope.MOTION_ONLY to "Motion detection only",
-                                PhotoCaptureScope.ALL_EVENTS to "All events"
+                                PhotoCaptureScope.ALL_EVENTS to "All sensor events"
                             ).forEach { (value, label) ->
                                 val selected = photoCaptureScope == value
                                 Surface(
