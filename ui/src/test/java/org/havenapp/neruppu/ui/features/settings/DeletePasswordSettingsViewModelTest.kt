@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.havenapp.neruppu.domain.repository.AuthProtectionRepository
 import org.havenapp.neruppu.domain.repository.DeletePasswordRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,7 +48,7 @@ class DeletePasswordSettingsViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         every { deletePasswordRepository.hasPassword() } returns false
-        viewModel = DeletePasswordSettingsViewModel(deletePasswordRepository)
+        viewModel = DeletePasswordSettingsViewModel(deletePasswordRepository, FakeAuthProtectionRepository())
     }
 
     @After
@@ -63,7 +64,7 @@ class DeletePasswordSettingsViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.hasPassword)
-        assertEquals("Delete password set", viewModel.uiState.value.successMessage)
+        assertEquals("Authentication code set", viewModel.uiState.value.successMessage)
         verify { deletePasswordRepository.setPassword("1234") }
     }
 
@@ -82,7 +83,7 @@ class DeletePasswordSettingsViewModelTest {
         every { deletePasswordRepository.verifyPassword("old") } returns true
         every { deletePasswordRepository.setPassword(any()) } returns Unit
 
-        viewModel = DeletePasswordSettingsViewModel(deletePasswordRepository)
+        viewModel = DeletePasswordSettingsViewModel(deletePasswordRepository, FakeAuthProtectionRepository())
         viewModel.changePassword("old", "1234", "1234") {}
         advanceUntilIdle()
 
@@ -106,12 +107,22 @@ class DeletePasswordSettingsViewModelTest {
         every { deletePasswordRepository.verifyPassword("old") } returns true
         every { deletePasswordRepository.removePassword(any()) } returns true
 
-        viewModel = DeletePasswordSettingsViewModel(deletePasswordRepository)
+        viewModel = DeletePasswordSettingsViewModel(deletePasswordRepository, FakeAuthProtectionRepository())
         viewModel.removePassword("old") {}
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.hasPassword)
-        assertEquals("Delete password removed", viewModel.uiState.value.successMessage)
+        assertEquals("Authentication code removed", viewModel.uiState.value.successMessage)
         verify { deletePasswordRepository.removePassword("old") }
+    }
+}
+
+private class FakeAuthProtectionRepository : AuthProtectionRepository {
+    override var protectClearing: Boolean = true
+    override var protectStopping: Boolean = false
+    override var protectEvents: Boolean = false
+    override fun resetProtection() {
+        protectClearing = false
+        protectStopping = false
     }
 }

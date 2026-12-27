@@ -118,13 +118,41 @@ class LogsViewModel @Inject constructor(
     }
 
     fun requestDelete() {
+        if (clearEventsWithPasswordUseCase.isClearingProtected()) {
+            _deleteState.value = LogsDeleteUiState(showBiometricPrompt = true, deleteMessage = null)
+        } else {
+            clearLogsAfterAuth()
+        }
+    }
+
+    fun fallbackToPasswordDialog() {
+        _deleteState.value = LogsDeleteUiState(showPasswordDialog = true, deleteMessage = null)
+    }
+
+    fun cancelBiometricAuth() {
+        _deleteState.value = _deleteState.value.copy(showBiometricPrompt = false)
+    }
+
+    fun clearLogsAfterAuth() {
         viewModelScope.launch {
-            val hasPassword = hasDeletePasswordUseCase.execute()
-            if (hasPassword) {
-                _deleteState.value = LogsDeleteUiState(showPasswordDialog = true, deleteMessage = null)
-            } else {
-                clearLogs("")
-            }
+            _deleteState.value = _deleteState.value.copy(
+                isDeleting = true,
+                showBiometricPrompt = false,
+                showPasswordDialog = false,
+                deleteMessage = null
+            )
+            val result = clearEventsWithPasswordUseCase.clearAuthenticated()
+            _deleteState.value = _deleteState.value.copy(
+                isDeleting = false,
+                deleteMessage = when (result) {
+                    ClearEventsResult.Success -> LogsDeleteMessage.Success
+                    ClearEventsResult.MissingPassword -> LogsDeleteMessage.Error(
+                        "Set an authentication code in Settings before clearing events."
+                    )
+                    ClearEventsResult.InvalidPassword -> LogsDeleteMessage.Error("Code is incorrect.")
+                    is ClearEventsResult.Error -> LogsDeleteMessage.Error(result.message)
+                }
+            )
         }
     }
 
@@ -146,10 +174,10 @@ class LogsViewModel @Inject constructor(
                 deleteMessage = when (result) {
                     ClearEventsResult.Success -> LogsDeleteMessage.Success
                     ClearEventsResult.MissingPassword -> LogsDeleteMessage.Error(
-                        "Set a delete password in Settings before clearing events."
+                        "Set an authentication code in Settings before clearing events."
                     )
                     ClearEventsResult.InvalidPassword -> LogsDeleteMessage.Error(
-                        "Password is incorrect."
+                        "Code is incorrect."
                     )
                     is ClearEventsResult.Error -> LogsDeleteMessage.Error(result.message)
                 }
@@ -168,6 +196,7 @@ class LogsViewModel @Inject constructor(
 
 data class LogsDeleteUiState(
     val showPasswordDialog: Boolean = false,
+    val showBiometricPrompt: Boolean = false,
     val isDeleting: Boolean = false,
     val deleteMessage: LogsDeleteMessage? = null
 )

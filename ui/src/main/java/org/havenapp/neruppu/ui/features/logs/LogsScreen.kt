@@ -52,6 +52,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
@@ -91,6 +92,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -99,6 +101,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.core.content.FileProvider
 import androidx.paging.LoadState
 import androidx.paging.PagingData
@@ -117,6 +120,7 @@ import org.havenapp.neruppu.domain.model.EvidenceKind
 import org.havenapp.neruppu.domain.model.SensorType
 import org.havenapp.neruppu.domain.model.UploadStatus
 import org.havenapp.neruppu.ui.R
+import org.havenapp.neruppu.ui.security.BiometricAuth
 import org.havenapp.neruppu.ui.components.ScreenHeader
 import java.io.File
 import java.time.Instant
@@ -220,6 +224,26 @@ fun LogsScreen(
         val message = exportMessage ?: return@LaunchedEffect
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         viewModel.clearExportMessage()
+    }
+
+    LaunchedEffect(deleteState.showBiometricPrompt) {
+        if (!deleteState.showBiometricPrompt) return@LaunchedEffect
+        val activity = context as? FragmentActivity
+        if (activity != null && BiometricAuth.isAvailable(context)) {
+            BiometricAuth.authenticate(
+                activity = activity,
+                title = "Verify to clear events",
+                subtitle = "Confirm your fingerprint to clear events and media"
+            ) { result ->
+                when (result) {
+                    BiometricAuth.Result.Authenticated -> viewModel.clearLogsAfterAuth()
+                    BiometricAuth.Result.UseCode -> viewModel.fallbackToPasswordDialog()
+                    BiometricAuth.Result.Cancelled -> viewModel.cancelBiometricAuth()
+                }
+            }
+        } else {
+            viewModel.fallbackToPasswordDialog()
+        }
     }
 
     LaunchedEffect(deleteState.deleteMessage) {
@@ -1482,7 +1506,7 @@ fun DeleteConfirmationDialog(
                     color = Neruppu.colors.textSecondary
                 )
                 Text(
-                    "If a delete password is set, it must be verified before anything is removed.",
+                    "If protection is enabled, you will be asked to verify your identity before anything is removed.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Neruppu.colors.textPrimary
                 )
@@ -1519,7 +1543,7 @@ fun DeletePasswordDialog(
         onDismissRequest = if (isLoading) { {} } else onDismiss,
         title = {
             Text(
-                "Verify delete password",
+                "Verify code",
                 style = MaterialTheme.typography.headlineSmall,
                 color = Neruppu.colors.textPrimary
             )
@@ -1527,16 +1551,17 @@ fun DeletePasswordDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Enter the delete password to remove all events and media files.",
+                    "Enter your code to remove all events and media files.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Neruppu.colors.textSecondary
                 )
                 OutlinedTextField(
                     value = password,
-                    onValueChange = onPasswordChange,
-                    label = { Text("Delete password", color = Neruppu.colors.textSecondary) },
+                    onValueChange = { newValue -> onPasswordChange(newValue.filter(Char::isDigit)) },
+                    label = { Text("Code", color = Neruppu.colors.textSecondary) },
                     singleLine = true,
                     enabled = !isLoading,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),

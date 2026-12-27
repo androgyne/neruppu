@@ -27,6 +27,7 @@ import io.mockk.coEvery
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
+import org.havenapp.neruppu.domain.repository.AuthProtectionRepository
 import org.havenapp.neruppu.domain.repository.DeletePasswordRepository
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
 import org.havenapp.neruppu.domain.repository.NtfyConfigRepository
@@ -77,7 +78,8 @@ class SettingsScreenTest {
                         alertTargetRepository = FakeAlertTargetRepository()
                     ),
                     deletePasswordViewModel = DeletePasswordSettingsViewModel(
-                        deletePasswordRepository = FakeDeletePasswordRepository()
+                        deletePasswordRepository = FakeDeletePasswordRepository(),
+                        authProtectionRepository = SettingsFakeAuthProtectionRepository()
                     )
                 )
             }
@@ -123,7 +125,8 @@ class SettingsScreenTest {
                         alertTargetRepository = FakeAlertTargetRepository()
                     ),
                     deletePasswordViewModel = DeletePasswordSettingsViewModel(
-                        deletePasswordRepository = FakeDeletePasswordRepository()
+                        deletePasswordRepository = FakeDeletePasswordRepository(),
+                        authProtectionRepository = SettingsFakeAuthProtectionRepository()
                     )
                 )
             }
@@ -175,4 +178,11 @@ private class FakeDeletePasswordRepository : DeletePasswordRepository {
     override fun setPassword(password: String) {}
     override fun verifyPassword(password: String): Boolean = true
     override fun removePassword(oldPassword: String): Boolean = true
+}
+
+private class SettingsFakeAuthProtectionRepository : AuthProtectionRepository {
+    override var protectClearing: Boolean = true
+    override var protectStopping: Boolean = false
+    override var protectEvents: Boolean = false
+    override fun resetProtection() {}
 }
