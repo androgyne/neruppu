@@ -361,8 +361,6 @@ class MainActivity : ComponentActivity() {
                                 savePhotos = it
                                 prefs.edit().putBoolean("save_photos", it).apply()
                             },
-                            themeMode = themeMode,
-                            onThemeModeChange = onThemeModeChange
                         )
                     }
                 }
