@@ -883,7 +883,7 @@ fun SettingsScreen(
                                     ) {
                                         Text(
                                             text = AudioDuration.label(seconds),
-                                            color = if (selected) Neruppu.colors.onOrange else Neruppu.colors.textPrimary,
+                                            color = if (selected) Neruppu.colors.onOrange else Neruppu.colors.textSecondary,
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.SemiBold,
                                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
