@@ -100,21 +100,24 @@ class LogsViewModel @Inject constructor(
 
     private var pendingEvidenceDelete: List<EvidenceItem>? = null
 
+    fun isClearingProtected(): Boolean = clearEventsWithPasswordUseCase.isClearingProtected()
+
+    fun hasDeleteCode(): Boolean = hasDeletePasswordUseCase.execute()
+
     fun deleteEvidenceItems(items: List<EvidenceItem>) {
         if (items.isEmpty()) return
         pendingEvidenceDelete = items
-        viewModelScope.launch {
-            if (hasDeletePasswordUseCase.execute()) {
-                _deleteState.value = LogsDeleteUiState(showPasswordDialog = true, deleteMessage = null)
-            } else {
-                performEvidenceDelete(items)
-            }
+        if (clearEventsWithPasswordUseCase.isClearingProtected()) {
+            _deleteState.value = LogsDeleteUiState(showBiometricPrompt = true, deleteMessage = null)
+        } else {
+            performEvidenceDelete(items)
         }
     }
 
     private fun performEvidenceDelete(items: List<EvidenceItem>) {
         pendingEvidenceDelete = null
         _deleteState.value = _deleteState.value.copy(
+            showBiometricPrompt = false,
             showPasswordDialog = false,
             deleteMessage = null
         )
@@ -130,6 +133,15 @@ class LogsViewModel @Inject constructor(
         }
     }
 
+    fun onBiometricAuthenticated() {
+        val evidence = pendingEvidenceDelete
+        if (evidence != null) {
+            performEvidenceDelete(evidence)
+        } else {
+            clearLogsAfterAuth()
+        }
+    }
+
     fun submitCode(password: String) {
         val evidence = pendingEvidenceDelete
         if (evidence != null) {
@@ -138,7 +150,7 @@ class LogsViewModel @Inject constructor(
             } else {
                 _deleteState.value = _deleteState.value.copy(
                     showPasswordDialog = false,
-                    deleteMessage = LogsDeleteMessage.Error("Password is incorrect.")
+                    deleteMessage = LogsDeleteMessage.Error("Code is incorrect.")
                 )
             }
         } else {
@@ -171,6 +183,7 @@ class LogsViewModel @Inject constructor(
     }
 
     fun cancelBiometricAuth() {
+        pendingEvidenceDelete = null
         _deleteState.value = _deleteState.value.copy(showBiometricPrompt = false)
     }
 
