@@ -356,7 +356,8 @@ fun SettingsScreen(
                 label = "Current code",
                 value = changeCurrentPassword,
                 onValueChange = { changeCurrentPassword = it },
-                isPassword = true
+                isPassword = true,
+                digitsOnly = true
             ),
             PasswordField(
                 label = "New code",
@@ -399,7 +400,8 @@ fun SettingsScreen(
                 label = "Current code",
                 value = removeCurrentPassword,
                 onValueChange = { removeCurrentPassword = it },
-                isPassword = true
+                isPassword = true,
+                digitsOnly = true
             )
         ),
         confirmText = "Remove code",
