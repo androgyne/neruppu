@@ -469,15 +469,8 @@ fun SettingsScreen(
 
     PasswordManagementDialog(
         title = "Change code",
-        description = "Enter your current code, then choose a new one.",
+        description = "Choose a new numeric code.",
         fields = listOf(
-            PasswordField(
-                label = "Current code",
-                value = changeCurrentPassword,
-                onValueChange = { changeCurrentPassword = it },
-                isPassword = true,
-                digitsOnly = true
-            ),
             PasswordField(
                 label = "New code",
                 value = changeNewPassword,
@@ -496,9 +489,8 @@ fun SettingsScreen(
         confirmText = "Change code",
         isVisible = showChangePasswordDialog,
         onConfirm = {
-            deletePasswordViewModel.changePassword(changeCurrentPassword, changeNewPassword, changeConfirmPassword) { success ->
+            deletePasswordViewModel.changePasswordAuthenticated(changeNewPassword, changeConfirmPassword) { success ->
                 showChangePasswordDialog = false
-                changeCurrentPassword = ""
                 changeNewPassword = ""
                 changeConfirmPassword = ""
                 if (success) unlockAuthSection()
@@ -506,7 +498,6 @@ fun SettingsScreen(
         },
         onDismiss = {
             showChangePasswordDialog = false
-            changeCurrentPassword = ""
             changeNewPassword = ""
             changeConfirmPassword = ""
         }
@@ -514,28 +505,18 @@ fun SettingsScreen(
 
     PasswordManagementDialog(
         title = "Remove code",
-        description = "Removing your code will turn off clearing and stopping protection.",
-        fields = listOf(
-            PasswordField(
-                label = "Current code",
-                value = removeCurrentPassword,
-                onValueChange = { removeCurrentPassword = it },
-                isPassword = true,
-                digitsOnly = true
-            )
-        ),
+        description = "Removing your code will turn off clearing, stopping and past events protection.",
+        fields = emptyList(),
         confirmText = "Remove code",
         isVisible = showRemovePasswordDialog,
         onConfirm = {
-            deletePasswordViewModel.removePassword(removeCurrentPassword) { success ->
+            deletePasswordViewModel.removePasswordAuthenticated { success ->
                 showRemovePasswordDialog = false
-                removeCurrentPassword = ""
                 if (success) lockAuthSection()
             }
         },
         onDismiss = {
             showRemovePasswordDialog = false
-            removeCurrentPassword = ""
         }
     )
 

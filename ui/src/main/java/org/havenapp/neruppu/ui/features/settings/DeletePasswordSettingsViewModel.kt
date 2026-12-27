@@ -127,6 +127,54 @@ class DeletePasswordSettingsViewModel @Inject constructor(
         }
     }
 
+    fun changePasswordAuthenticated(
+        newPassword: String,
+        confirmPassword: String,
+        onComplete: (Boolean) -> Unit
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            val validationError = validateNewPassword(newPassword, confirmPassword, "New passwords do not match")
+            if (validationError != null) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = validationError) }
+                onComplete(false)
+                return@launch
+            }
+            runCatching { deletePasswordRepository.setPassword(newPassword) }
+                .onFailure {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = "Failed to save code") }
+                    onComplete(false)
+                    return@launch
+                }
+            _uiState.update { it.copy(isLoading = false, successMessage = "Code changed") }
+            onComplete(true)
+        }
+    }
+
+    fun removePasswordAuthenticated(onComplete: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            val result = runCatching { deletePasswordRepository.clearPassword() }
+            if (result.isFailure) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "Failed to remove code") }
+                onComplete(false)
+                return@launch
+            }
+            authProtectionRepository.resetProtection()
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    hasPassword = false,
+                    protectClearing = false,
+                    protectStopping = false,
+                    protectEvents = false,
+                    successMessage = "Authentication code removed"
+                )
+            }
+            onComplete(true)
+        }
+    }
+
     fun setProtectClearing(enabled: Boolean) {
         if (!_uiState.value.hasPassword) return
         authProtectionRepository.protectClearing = enabled
