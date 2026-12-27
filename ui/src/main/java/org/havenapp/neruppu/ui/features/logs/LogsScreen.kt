@@ -390,6 +390,8 @@ fun LogsScreen(
     }
 }
 
+private fun EvidenceItem.selectionKey(): String = "$eventId:${kind.name}:$uri"
+
 @Composable
 private fun EvidenceSection(
     evidence: List<EvidenceItem>,
@@ -402,9 +404,9 @@ private fun EvidenceSection(
     onDeleteItems: (List<EvidenceItem>) -> Unit = {}
 ) {
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
-    var selectedUris by remember { mutableStateOf(setOf<String>()) }
+    var selectedKeys by remember { mutableStateOf(setOf<String>()) }
     var pendingDelete by remember { mutableStateOf<List<EvidenceItem>?>(null) }
-    val selectedItems = evidence.filter { it.uri in selectedUris }
+    val selectedItems = evidence.filter { it.selectionKey() in selectedKeys }
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (selectedItems.isNotEmpty()) {
@@ -417,7 +419,7 @@ private fun EvidenceSection(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = { selectedUris = emptySet() }) {
+                    IconButton(onClick = { selectedKeys = emptySet() }) {
                         Icon(Icons.Default.Close, contentDescription = "Clear selection", tint = Neruppu.colors.textPrimary)
                     }
                     Text(
@@ -426,7 +428,7 @@ private fun EvidenceSection(
                         color = Neruppu.colors.textPrimary,
                         fontWeight = FontWeight.SemiBold
                     )
-                    TextButton(onClick = { selectedUris = evidence.map { it.uri }.toSet() }) {
+                    TextButton(onClick = { selectedKeys = evidence.map { it.selectionKey() }.toSet() }) {
                         Text("All", color = Neruppu.colors.orange)
                     }
                 }
@@ -439,14 +441,14 @@ private fun EvidenceSection(
                     OutlinedButton(
                         onClick = {
                             onExportItems(selectedItems)
-                            selectedUris = emptySet()
+                            selectedKeys = emptySet()
                         },
                         modifier = Modifier.weight(1f)
                     ) { Text("Save") }
                     OutlinedButton(
                         onClick = {
                             onShareItems(selectedItems)
-                            selectedUris = emptySet()
+                            selectedKeys = emptySet()
                         },
                         modifier = Modifier.weight(1f)
                     ) { Text("Share") }
@@ -507,24 +509,25 @@ private fun EvidenceSection(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                itemsIndexed(evidence, key = { _, item -> item.uri }) { index, item ->
-                    val selected = item.uri in selectedUris
+                itemsIndexed(evidence, key = { _, item -> item.selectionKey() }) { index, item ->
+                    val key = item.selectionKey()
+                    val selected = key in selectedKeys
                     val selectionMode = selectedItems.isNotEmpty()
                     EvidenceTile(
                         item = item,
                         selected = selected,
                         onClick = {
                             if (selectionMode) {
-                                selectedUris = if (selected) selectedUris - item.uri else selectedUris + item.uri
+                                selectedKeys = if (selected) selectedKeys - key else selectedKeys + key
                             } else {
                                 selectedIndex = index
                             }
                         },
                         onLongClick = {
-                            selectedUris = if (selectionMode) {
-                                if (selected) selectedUris - item.uri else selectedUris + item.uri
+                            selectedKeys = if (selectionMode) {
+                                if (selected) selectedKeys - key else selectedKeys + key
                             } else {
-                                setOf(item.uri)
+                                setOf(key)
                             }
                         }
                     )
@@ -559,7 +562,7 @@ private fun EvidenceSection(
                 Button(
                     onClick = {
                         onDeleteItems(itemsToDelete)
-                        selectedUris = emptySet()
+                        selectedKeys = emptySet()
                         pendingDelete = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Neruppu.colors.red)
@@ -999,6 +1002,9 @@ fun EventItem(
     var showVideoViewer by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val timeFormatter = remember(context) { android.text.format.DateFormat.getTimeFormat(context) }
+    val mediaExists = event.mediaUri?.let { File(Uri.parse(it).path ?: "").exists() } ?: false
+    val audioExists = event.audioUri?.let { File(Uri.parse(it).path ?: "").exists() } ?: false
+    val videoExists = event.videoUri?.let { File(Uri.parse(it).path ?: "").exists() } ?: false
     val (color, icon) = when (event.sensorType) {
         SensorType.CAMERA_MOTION -> Neruppu.colors.orange to Icons.Default.CameraAlt
         SensorType.MICROPHONE -> Neruppu.colors.blue to Icons.Default.Mic
@@ -1071,13 +1077,13 @@ fun EventItem(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     if (event.mediaUri != null) {
-                        IconIndicator(Icons.Default.Image, Neruppu.colors.orange)
+                        IconIndicator(Icons.Default.Image, if (mediaExists) Neruppu.colors.orange else Neruppu.colors.textSecondary)
                     }
                     if (event.videoUri != null) {
-                        IconIndicator(Icons.Default.Videocam, Neruppu.colors.blue)
+                        IconIndicator(Icons.Default.Videocam, if (videoExists) Neruppu.colors.blue else Neruppu.colors.textSecondary)
                     }
                     if (event.audioUri != null) {
-                        IconIndicator(Icons.Default.AudioFile, Neruppu.colors.blue)
+                        IconIndicator(Icons.Default.AudioFile, if (audioExists) Neruppu.colors.blue else Neruppu.colors.textSecondary)
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                     when (event.uploadStatus) {
@@ -1100,10 +1106,6 @@ fun EventItem(
         }
 
         if (expanded) {
-            val mediaExists = event.mediaUri?.let { File(Uri.parse(it).path ?: "").exists() } ?: false
-            val audioExists = event.audioUri?.let { File(Uri.parse(it).path ?: "").exists() } ?: false
-            val videoExists = event.videoUri?.let { File(Uri.parse(it).path ?: "").exists() } ?: false
-
             if (mediaExists && event.mediaUri != null) {
                 Image(
                     painter = rememberAsyncImagePainter(event.mediaUri),
@@ -1131,16 +1133,16 @@ fun EventItem(
                     ) { Text("Share") }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-            } else if (event.mediaUri != null && event.uploadStatus == UploadStatus.UPLOADED && !mediaExists) {
-                DeletedMediaPlaceholder("Image uploaded and deleted locally")
+            } else if (event.mediaUri != null && !mediaExists) {
+                DeletedMediaPlaceholder("Photo was deleted")
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
             if (audioExists && event.audioUri != null) {
                 AudioPlayer(uriString = event.audioUri!!)
                 Spacer(modifier = Modifier.height(12.dp))
-            } else if (event.audioUri != null && event.uploadStatus == UploadStatus.UPLOADED && !audioExists) {
-                DeletedMediaPlaceholder("Audio uploaded and deleted locally")
+            } else if (event.audioUri != null && !audioExists) {
+                DeletedMediaPlaceholder("Audio was deleted")
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
@@ -1214,7 +1216,7 @@ fun EventItem(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
             } else if (event.videoUri != null && !videoExists) {
-                DeletedMediaPlaceholder("Video file missing")
+                DeletedMediaPlaceholder("Video was deleted")
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
@@ -1242,19 +1244,19 @@ fun EventItem(
                 if (event.mediaUri != null || event.videoUri != null || event.audioUri != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (event.mediaUri != null) {
-                            Icon(Icons.Default.Image, null, modifier = Modifier.size(14.dp), tint = Neruppu.colors.orange)
+                            Icon(Icons.Default.Image, null, modifier = Modifier.size(14.dp), tint = if (mediaExists) Neruppu.colors.orange else Neruppu.colors.textSecondary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Photo", color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text(if (mediaExists) "Photo" else "Photo deleted", color = if (mediaExists) Neruppu.colors.textSecondary else Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
                         }
                         if (event.videoUri != null) {
-                            Icon(Icons.Default.Videocam, null, modifier = Modifier.size(14.dp), tint = Neruppu.colors.blue)
+                            Icon(Icons.Default.Videocam, null, modifier = Modifier.size(14.dp), tint = if (videoExists) Neruppu.colors.blue else Neruppu.colors.textSecondary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Video", color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text(if (videoExists) "Video" else "Video deleted", color = if (videoExists) Neruppu.colors.textSecondary else Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
                         }
                         if (event.audioUri != null) {
-                            Icon(Icons.Default.AudioFile, null, modifier = Modifier.size(14.dp), tint = Neruppu.colors.blue)
+                            Icon(Icons.Default.AudioFile, null, modifier = Modifier.size(14.dp), tint = if (audioExists) Neruppu.colors.blue else Neruppu.colors.textSecondary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Audio", color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text(if (audioExists) "Audio" else "Audio deleted", color = if (audioExists) Neruppu.colors.textSecondary else Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -1609,7 +1611,7 @@ fun DeletedMediaPlaceholder(text: String) {
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Icon(
-            imageVector = Icons.Default.CloudDone,
+            imageVector = Icons.Default.Delete,
             contentDescription = null,
             tint = Neruppu.colors.textSecondary,
             modifier = Modifier.size(16.dp)
