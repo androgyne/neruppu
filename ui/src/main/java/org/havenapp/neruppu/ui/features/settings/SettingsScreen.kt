@@ -112,6 +112,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.delay
 import org.havenapp.neruppu.domain.model.AlertTarget
+import org.havenapp.neruppu.domain.util.AudioCaptureScope
+import org.havenapp.neruppu.domain.util.AudioDuration
 import org.havenapp.neruppu.domain.model.CameraLensOption
 import org.havenapp.neruppu.domain.model.SensorCapabilities
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
@@ -145,6 +147,12 @@ fun SettingsScreen(
     onLightSensitivityChange: (Int) -> Unit = {},
     savePhotos: Boolean,
     onSavePhotosToggle: (Boolean) -> Unit,
+    saveAudioEnabled: Boolean = true,
+    onSaveAudioToggle: (Boolean) -> Unit = {},
+    audioCaptureScope: String = AudioCaptureScope.SOUND_ONLY,
+    onAudioCaptureScopeChange: (String) -> Unit = {},
+    audioClipDurationSeconds: Int = AudioDuration.DEFAULT_SECONDS,
+    onAudioClipDurationChange: (Int) -> Unit = {},
     photoCaptureScope: String = PhotoCaptureScope.MOTION_ONLY,
     onPhotoCaptureScopeChange: (String) -> Unit = {},
     cameraLensOptions: List<CameraLensOption> = emptyList(),
@@ -621,6 +629,112 @@ fun SettingsScreen(
                     }
                 }
 
+                    SettingRow(
+                        icon = Icons.Default.Mic,
+                        label = "Save audio",
+                        subLabel = when {
+                            !saveAudioEnabled -> "Audio recording off"
+                            audioCaptureScope == AudioCaptureScope.ALL_EVENTS ->
+                                "${AudioDuration.label(audioClipDurationSeconds)} clip · all events"
+                            else -> "${AudioDuration.label(audioClipDurationSeconds)} clip · sound events only"
+                        },
+                        checked = saveAudioEnabled,
+                        onCheckedChange = onSaveAudioToggle
+                    )
+                    if (saveAudioEnabled) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Neruppu.colors.surface, RoundedCornerShape(12.dp))
+                                .border(0.5.dp, Neruppu.colors.border, RoundedCornerShape(12.dp))
+                                .padding(12.dp)
+                        ) {
+                            Text(
+                                text = "Save audio for",
+                                color = Neruppu.colors.textPrimary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Choose which events record an audio clip",
+                                color = Neruppu.colors.textSecondary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    AudioCaptureScope.SOUND_ONLY to "Sound events only",
+                                    AudioCaptureScope.ALL_EVENTS to "All events"
+                                ).forEach { (value, label) ->
+                                    val selected = audioCaptureScope == value
+                                    Surface(
+                                        onClick = { onAudioCaptureScopeChange(value) },
+                                        shape = RoundedCornerShape(18.dp),
+                                        color = if (selected) Neruppu.colors.orange else Color.Transparent,
+                                        border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, Neruppu.colors.border),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            color = if (selected) Neruppu.colors.onOrange else Neruppu.colors.textSecondary,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            modifier = Modifier.padding(vertical = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Audio clip length",
+                                    color = Neruppu.colors.textPrimary,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Estimated size: ${AudioDuration.estimatedSizeLabel(audioClipDurationSeconds)}",
+                                    color = Neruppu.colors.textSecondary,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                AudioDuration.PRESETS_SECONDS.forEach { seconds ->
+                                    val selected = audioClipDurationSeconds == seconds
+                                    Surface(
+                                        onClick = { onAudioClipDurationChange(seconds) },
+                                        shape = RoundedCornerShape(18.dp),
+                                        color = if (selected) Neruppu.colors.orange else Color.Transparent,
+                                        border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, Neruppu.colors.border),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            text = AudioDuration.label(seconds),
+                                            color = if (selected) Neruppu.colors.onOrange else Neruppu.colors.textPrimary,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            maxLines = 1,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     SettingRow(
                         icon = Icons.Default.Videocam,
                         label = "Save videos",

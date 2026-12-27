@@ -54,6 +54,8 @@ import org.havenapp.neruppu.data.camera.CameraManager
 import org.havenapp.neruppu.domain.model.CameraLensOption
 import org.havenapp.neruppu.domain.model.SensorCapabilities
 import org.havenapp.neruppu.domain.repository.MediaStorageRepository
+import org.havenapp.neruppu.domain.util.AudioCaptureScope
+import org.havenapp.neruppu.domain.util.AudioDuration
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
 import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.PhotoCaptureScope
@@ -315,6 +317,21 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        var saveAudioEnabled by remember { mutableStateOf(prefs.getBoolean("save_audio_enabled", true)) }
+        var audioCaptureScope by remember {
+            mutableStateOf(
+                AudioCaptureScope.normalize(
+                    prefs.getString(AudioCaptureScope.PREF_KEY, AudioCaptureScope.DEFAULT)
+                )
+            )
+        }
+        var audioClipDurationSeconds by remember {
+            mutableIntStateOf(
+                AudioDuration.sanitize(
+                    prefs.getInt("audio_clip_duration_seconds", AudioDuration.DEFAULT_SECONDS)
+                )
+            )
+        }
 
         Scaffold(
             bottomBar = {
@@ -473,6 +490,26 @@ class MainActivity : ComponentActivity() {
                             onSavePhotosToggle = {
                                 savePhotos = it
                                 prefs.edit().putBoolean("save_photos", it).apply()
+                            },
+                            saveAudioEnabled = saveAudioEnabled,
+                            onSaveAudioToggle = {
+                                saveAudioEnabled = it
+                                prefs.edit().putBoolean("save_audio_enabled", it).apply()
+                            },
+                            audioCaptureScope = audioCaptureScope,
+                            onAudioCaptureScopeChange = { scope ->
+                                audioCaptureScope = AudioCaptureScope.normalize(scope)
+                                prefs.edit()
+                                    .putString(AudioCaptureScope.PREF_KEY, audioCaptureScope)
+                                    .apply()
+                            },
+                            audioClipDurationSeconds = audioClipDurationSeconds,
+                            onAudioClipDurationChange = { seconds ->
+                                val sanitized = AudioDuration.sanitize(seconds)
+                                audioClipDurationSeconds = sanitized
+                                prefs.edit()
+                                    .putInt("audio_clip_duration_seconds", sanitized)
+                                    .apply()
                             },
                             cameraLensOptions = cameraLensOptions,
                             cameraLensMode = cameraLensMode,
