@@ -145,6 +145,10 @@ class DeletePasswordSettingsViewModel @Inject constructor(
         _uiState.update { it.copy(protectEvents = enabled) }
     }
 
+    fun verifyCode(code: String): Boolean = runCatching {
+        deletePasswordRepository.verifyPassword(code)
+    }.getOrDefault(false)
+
     fun clearMessages() {
         _uiState.update { it.copy(errorMessage = null, successMessage = null) }
     }

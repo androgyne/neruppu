@@ -80,11 +80,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
@@ -101,6 +109,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.delay
+import org.havenapp.neruppu.ui.security.BiometricAuth
 import org.havenapp.neruppu.core.ui.theme.BackgroundPrimary
 import org.havenapp.neruppu.core.ui.theme.BackgroundSecondary
 import org.havenapp.neruppu.core.ui.theme.BorderTertiary
@@ -112,6 +121,8 @@ import org.havenapp.neruppu.core.ui.theme.NeruppuTheme
 import org.havenapp.neruppu.core.ui.theme.TextPrimary
 import org.havenapp.neruppu.core.ui.theme.TextSecondary
 import org.havenapp.neruppu.ui.components.ScreenHeader
+
+private const val AUTH_SETTINGS_UNLOCK_TIMEOUT_MS = 60_000L
 
 @Composable
 fun SettingsScreen(
@@ -137,6 +148,7 @@ fun SettingsScreen(
     val telegramUiState by telegramViewModel.uiState.collectAsState()
     val matrixUiState by matrixViewModel.uiState.collectAsState()
     val deletePasswordUiState by deletePasswordViewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -152,6 +164,91 @@ fun SettingsScreen(
     var changeNewPassword by remember { mutableStateOf("") }
     var changeConfirmPassword by remember { mutableStateOf("") }
     var removeCurrentPassword by remember { mutableStateOf("") }
+
+    var authSectionExpanded by remember { mutableStateOf(false) }
+    var authSectionUnlockedUntil by remember { mutableLongStateOf(0L) }
+    var authLockRemainingSeconds by remember { mutableIntStateOf(0) }
+    var showAuthCodeDialog by remember { mutableStateOf(false) }
+    var authCode by remember { mutableStateOf("") }
+
+    val lockAuthSection: () -> Unit = {
+        authSectionExpanded = false
+        authSectionUnlockedUntil = 0L
+        authLockRemainingSeconds = 0
+        showAuthCodeDialog = false
+        authCode = ""
+        showSetupPasswordDialog = false
+        showChangePasswordDialog = false
+        showRemovePasswordDialog = false
+        setupNewPassword = ""
+        setupConfirmPassword = ""
+        changeCurrentPassword = ""
+        changeNewPassword = ""
+        changeConfirmPassword = ""
+        removeCurrentPassword = ""
+    }
+    val unlockAuthSection: () -> Unit = {
+        authSectionUnlockedUntil = System.currentTimeMillis() + AUTH_SETTINGS_UNLOCK_TIMEOUT_MS
+        authSectionExpanded = true
+        showAuthCodeDialog = false
+        authCode = ""
+    }
+    val isAuthUnlocked: () -> Boolean = {
+        System.currentTimeMillis() < authSectionUnlockedUntil
+    }
+    val requestAuthSectionAccess: () -> Unit = {
+        if (!deletePasswordUiState.hasPassword) {
+            authSectionExpanded = true
+        } else {
+            val activity = context as? FragmentActivity
+            if (activity != null && BiometricAuth.isAvailable(context)) {
+                BiometricAuth.authenticate(
+                    activity = activity,
+                    title = "Verify to change authentication",
+                    subtitle = "Confirm your fingerprint to change protected settings"
+                ) { result ->
+                    when (result) {
+                        BiometricAuth.Result.Authenticated -> unlockAuthSection()
+                        BiometricAuth.Result.UseCode -> {
+                            authCode = ""
+                            showAuthCodeDialog = true
+                        }
+                        BiometricAuth.Result.Cancelled -> Unit
+                    }
+                }
+            } else {
+                authCode = ""
+                showAuthCodeDialog = true
+            }
+        }
+    }
+
+    LaunchedEffect(authSectionExpanded, authSectionUnlockedUntil) {
+        if (authSectionExpanded && authSectionUnlockedUntil > 0L) {
+            while (true) {
+                val remaining = authSectionUnlockedUntil - System.currentTimeMillis()
+                if (remaining <= 0L) {
+                    lockAuthSection()
+                    break
+                }
+                authLockRemainingSeconds = ((remaining + 999L) / 1000L).toInt()
+                delay(500)
+            }
+        } else {
+            authLockRemainingSeconds = 0
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && authSectionExpanded) {
+                lockAuthSection()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(deletePasswordUiState.successMessage, deletePasswordUiState.errorMessage) {
         val message = deletePasswordUiState.successMessage ?: deletePasswordUiState.errorMessage ?: return@LaunchedEffect
@@ -292,12 +389,27 @@ fun SettingsScreen(
                     protectClearing = deletePasswordUiState.protectClearing,
                     protectStopping = deletePasswordUiState.protectStopping,
                     protectEvents = deletePasswordUiState.protectEvents,
+                    expanded = authSectionExpanded,
+                    unlockedSecondsRemaining = authLockRemainingSeconds,
+                    onToggleExpanded = {
+                        if (authSectionExpanded) lockAuthSection() else requestAuthSectionAccess()
+                    },
                     onSetCode = { showSetupPasswordDialog = true },
-                    onChangeCode = { showChangePasswordDialog = true },
-                    onRemoveCode = { showRemovePasswordDialog = true },
-                    onProtectClearingChange = deletePasswordViewModel::setProtectClearing,
-                    onProtectStoppingChange = deletePasswordViewModel::setProtectStopping,
-                    onProtectEventsChange = deletePasswordViewModel::setProtectEvents
+                    onChangeCode = {
+                        if (isAuthUnlocked()) showChangePasswordDialog = true else lockAuthSection()
+                    },
+                    onRemoveCode = {
+                        if (isAuthUnlocked()) showRemovePasswordDialog = true else lockAuthSection()
+                    },
+                    onProtectClearingChange = { enabled ->
+                        if (isAuthUnlocked()) deletePasswordViewModel.setProtectClearing(enabled) else lockAuthSection()
+                    },
+                    onProtectStoppingChange = { enabled ->
+                        if (isAuthUnlocked()) deletePasswordViewModel.setProtectStopping(enabled) else lockAuthSection()
+                    },
+                    onProtectEventsChange = { enabled ->
+                        if (isAuthUnlocked()) deletePasswordViewModel.setProtectEvents(enabled) else lockAuthSection()
+                    }
                 )
 
                 SectionTitle("Integrations")
@@ -341,10 +453,11 @@ fun SettingsScreen(
         confirmText = "Set code",
         isVisible = showSetupPasswordDialog,
         onConfirm = {
-            deletePasswordViewModel.setPassword(setupNewPassword, setupConfirmPassword) {
+            deletePasswordViewModel.setPassword(setupNewPassword, setupConfirmPassword) { success ->
                 showSetupPasswordDialog = false
                 setupNewPassword = ""
                 setupConfirmPassword = ""
+                if (success) unlockAuthSection()
             }
         },
         onDismiss = {
@@ -383,11 +496,12 @@ fun SettingsScreen(
         confirmText = "Change code",
         isVisible = showChangePasswordDialog,
         onConfirm = {
-            deletePasswordViewModel.changePassword(changeCurrentPassword, changeNewPassword, changeConfirmPassword) {
+            deletePasswordViewModel.changePassword(changeCurrentPassword, changeNewPassword, changeConfirmPassword) { success ->
                 showChangePasswordDialog = false
                 changeCurrentPassword = ""
                 changeNewPassword = ""
                 changeConfirmPassword = ""
+                if (success) unlockAuthSection()
             }
         },
         onDismiss = {
@@ -413,14 +527,47 @@ fun SettingsScreen(
         confirmText = "Remove code",
         isVisible = showRemovePasswordDialog,
         onConfirm = {
-            deletePasswordViewModel.removePassword(removeCurrentPassword) {
+            deletePasswordViewModel.removePassword(removeCurrentPassword) { success ->
                 showRemovePasswordDialog = false
                 removeCurrentPassword = ""
+                if (success) lockAuthSection()
             }
         },
         onDismiss = {
             showRemovePasswordDialog = false
             removeCurrentPassword = ""
+        }
+    )
+
+    PasswordManagementDialog(
+        title = "Verify code",
+        description = "Enter your code to change authentication settings.",
+        fields = listOf(
+            PasswordField(
+                label = "Code",
+                value = authCode,
+                onValueChange = { authCode = it.filter(Char::isDigit) },
+                isPassword = true,
+                digitsOnly = true
+            )
+        ),
+        confirmText = "Verify",
+        isVisible = showAuthCodeDialog,
+        onConfirm = {
+            if (deletePasswordViewModel.verifyCode(authCode)) {
+                unlockAuthSection()
+            } else {
+                authCode = ""
+                android.widget.Toast.makeText(
+                    context,
+                    "Code is incorrect.",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        },
+        onDismiss = {
+            showAuthCodeDialog = false
+            authCode = ""
         }
     )
 
@@ -451,6 +598,9 @@ fun AuthenticationSection(
     protectClearing: Boolean,
     protectStopping: Boolean,
     protectEvents: Boolean,
+    expanded: Boolean,
+    unlockedSecondsRemaining: Int,
+    onToggleExpanded: () -> Unit,
     onSetCode: () -> Unit,
     onChangeCode: () -> Unit,
     onRemoveCode: () -> Unit,
@@ -458,7 +608,6 @@ fun AuthenticationSection(
     onProtectStoppingChange: (Boolean) -> Unit,
     onProtectEventsChange: (Boolean) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
     val protectedAreas = buildList {
         if (protectClearing) add("clearing")
         if (protectStopping) add("stopping")
@@ -477,7 +626,7 @@ fun AuthenticationSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { expanded = !expanded }
+                .clickable { onToggleExpanded() }
                 .background(BackgroundSecondary, RoundedCornerShape(12.dp))
                 .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp))
                 .padding(12.dp),
@@ -520,13 +669,27 @@ fun AuthenticationSection(
                     .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp))
                     .padding(12.dp)
             ) {
-                Text(
-                    "USE FOR",
-                    color = TextSecondary,
-                    style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = 1.1.sp,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "USE FOR",
+                        color = TextSecondary,
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = 1.1.sp,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    if (unlockedSecondsRemaining > 0) {
+                        Text(
+                            "Locks in ${unlockedSecondsRemaining}s",
+                            color = NeruppuOrange,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    }
+                }
                 AuthScopeRow(
                     icon = Icons.Default.DeleteSweep,
                     title = "Clearing logs and media",
