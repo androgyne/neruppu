@@ -79,7 +79,8 @@ fun SensorCard(
     progress: Float,
     color: Color,
     modifier: Modifier = Modifier,
-    thresholdFraction: Float? = null
+    thresholdFraction: Float? = null,
+    valueIcon: ImageVector? = null
 ) {
     Column(
         modifier = modifier
@@ -90,7 +91,24 @@ fun SensorCard(
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
         Spacer(modifier = Modifier.height(8.dp))
         Text(name, color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.labelMedium)
-        Text(value, color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (valueIcon != null) {
+                Icon(
+                    imageVector = valueIcon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+            Text(
+                text = value,
+                color = Neruppu.colors.textPrimary,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+        }
         Spacer(modifier = Modifier.height(8.dp))
         BoxWithConstraints(
             modifier = Modifier

@@ -81,6 +81,7 @@ fun DashboardScreen(
     cooldownSource: SensorType? = null,
     motionThresholdPercent: Float = 15f,
     audioThresholdRms: Float = 200f,
+    soundPausedReason: String? = null,
     capabilities: SensorCapabilities = SensorCapabilities(),
     motionEnabled: Boolean = true,
     soundEnabled: Boolean = true,
@@ -92,6 +93,7 @@ fun DashboardScreen(
 ) {
     val showMotion = capabilities.hasCamera && motionEnabled
     val showAudio = capabilities.hasMicrophone && soundEnabled
+    val showAudioChart = showAudio && soundPausedReason == null
     val showLight = capabilities.hasLight && lightEnabled
     val showAccelerometer = capabilities.hasAccelerometer
     val lightRatio = if (lightThresholdLux > 0f) lightDeltaLux / lightThresholdLux else 0f
@@ -145,7 +147,7 @@ fun DashboardScreen(
                         )
                         
                         val audioChartMax = maxOf(AUDIO_MAX_RMS, audioThresholdRms * 1.2f)
-                        if (showMotion || showAudio || showLight || showAccelerometer) {
+                        if (showMotion || showAudioChart || showLight || showAccelerometer) {
                             PixelPerfectDashboard(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -157,7 +159,7 @@ fun DashboardScreen(
                                 lightLevel = (lightRatio / 2f).coerceIn(0f, 1f),
                                 accelerometerLevel = (accelerometerRatio / 2f).coerceIn(0f, 1f),
                                 showMotion = showMotion,
-                                showAudio = showAudio,
+                                showAudio = showAudioChart,
                                 showLight = showLight,
                                 showAccelerometer = showAccelerometer,
                                 motionThresholdFraction = (motionThresholdPercent / 100f).coerceIn(0f, 1f),
@@ -179,6 +181,7 @@ fun DashboardScreen(
                             accelerometerThresholdReached = accelerometerThresholdReached,
                             motionThresholdPercent = motionThresholdPercent,
                             audioThresholdRms = audioThresholdRms,
+                            soundPausedReason = soundPausedReason,
                             capabilities = capabilities,
                             motionEnabled = motionEnabled,
                             soundEnabled = soundEnabled,
@@ -508,6 +511,7 @@ fun SensorGrid(
     accelerometerThresholdReached: Boolean = false,
     motionThresholdPercent: Float = 15f,
     audioThresholdRms: Float = 200f,
+    soundPausedReason: String? = null,
     capabilities: SensorCapabilities = SensorCapabilities(),
     motionEnabled: Boolean = true,
     soundEnabled: Boolean = true,
@@ -538,10 +542,16 @@ fun SensorGrid(
                 SensorCardModel(
                     icon = Icons.Default.Mic,
                     name = "Sound",
-                    value = thresholdValueText(audioRatio),
-                    progress = (audioRatio / 2f).coerceIn(0f, 1f),
+                    value = when (soundPausedReason) {
+                        "video" -> "Video recording"
+                        "audio" -> "Audio recording"
+                        null -> thresholdValueText(audioRatio)
+                        else -> soundPausedReason
+                    },
+                    progress = if (soundPausedReason != null) 0f else (audioRatio / 2f).coerceIn(0f, 1f),
                     color = Neruppu.colors.blue,
-                    thresholdFraction = 0.5f
+                    thresholdFraction = if (soundPausedReason != null) null else 0.5f,
+                    valueIcon = if (soundPausedReason != null) Icons.Default.Pause else null
                 )
             )
         }
@@ -582,6 +592,7 @@ fun SensorGrid(
                         progress = card.progress,
                         color = card.color,
                         thresholdFraction = card.thresholdFraction,
+                        valueIcon = card.valueIcon,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -599,7 +610,8 @@ private data class SensorCardModel(
     val value: String,
     val progress: Float,
     val color: Color,
-    val thresholdFraction: Float? = null
+    val thresholdFraction: Float? = null,
+    val valueIcon: ImageVector? = null
 )
 
 private fun thresholdValueText(ratio: Float): String =

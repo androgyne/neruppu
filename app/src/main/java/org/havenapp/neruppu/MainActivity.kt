@@ -263,6 +263,7 @@ class MainActivity : FragmentActivity() {
         val emptyDouble = remember { MutableStateFlow(0.0) }
         val emptyFloat = remember { MutableStateFlow(0f) }
         val emptyLong = remember { MutableStateFlow(0L) }
+        val emptyString = remember { MutableStateFlow<String?>(null) }
         val isMonitoring by (service?.isMonitoring ?: emptyBool).collectAsState()
         val motionLevel by (service?.motionLevel ?: emptyDouble).collectAsState()
         val audioLevel by (service?.audioLevel ?: emptyFloat).collectAsState()
@@ -275,6 +276,7 @@ class MainActivity : FragmentActivity() {
         val lastGuardedTime by (service?.lastGuardedTime ?: emptyLong).collectAsState()
         val motionThresholdPercent by (service?.motionThresholdPercent ?: emptyFloat).collectAsState()
         val audioThresholdRms by (service?.audioThresholdRms ?: emptyFloat).collectAsState()
+        val soundPausedReason by (service?.soundPausedReason ?: emptyString).collectAsState()
 
         LaunchedEffect(selectedTab, calibrationActive, service) {
             if (selectedTab != 2) calibrationActive = false
@@ -353,13 +355,20 @@ class MainActivity : FragmentActivity() {
                 )
             )
         }
+        var autoDeleteEnabled by remember {
+            mutableStateOf(
+                prefs.getBoolean(MediaStorageLimit.PREF_AUTO_DELETE, MediaStorageLimit.DEFAULT_AUTO_DELETE)
+            )
+        }
         var storageUsedBytes by remember { mutableStateOf(0L) }
         val activityScope = rememberCoroutineScope()
 
         LaunchedEffect(Unit) {
             runCatching {
                 mediaStorageRepository.cleanupOrphanedMedia()
-                mediaStorageRepository.enforceStorageLimit(MediaStorageLimit.bytesFor(storageLimitMb))
+                if (autoDeleteEnabled) {
+                    mediaStorageRepository.enforceStorageLimit(MediaStorageLimit.bytesFor(storageLimitMb))
+                }
             }
             storageUsedBytes = runCatching {
                 mediaStorageRepository.getStorageUsageBytes()
@@ -592,6 +601,7 @@ class MainActivity : FragmentActivity() {
                                 cooldownSource = cooldownSource,
                                 motionThresholdPercent = motionThresholdPercent,
                                 audioThresholdRms = audioThresholdRms,
+                                soundPausedReason = soundPausedReason,
                                 capabilities = sensorCapabilities,
                                 motionEnabled = motionEnabled,
                                 soundEnabled = soundEnabled,
@@ -767,20 +777,39 @@ class MainActivity : FragmentActivity() {
                             lightLevel = lightLevel,
                             lightDeltaLux = lightDeltaLux,
                             lightThresholdLux = lightThresholdLux,
+                            autoDeleteEnabled = autoDeleteEnabled,
+                            onAutoDeleteToggle = { enabled ->
+                                autoDeleteEnabled = enabled
+                                prefs.edit().putBoolean(MediaStorageLimit.PREF_AUTO_DELETE, enabled).apply()
+                                if (enabled) {
+                                    activityScope.launch {
+                                        runCatching {
+                                            mediaStorageRepository.enforceStorageLimit(
+                                                MediaStorageLimit.bytesFor(storageLimitMb)
+                                            )
+                                        }
+                                        storageUsedBytes = runCatching {
+                                            mediaStorageRepository.getStorageUsageBytes()
+                                        }.getOrDefault(storageUsedBytes)
+                                    }
+                                }
+                            },
                             storageLimitMb = storageLimitMb,
                             onStorageLimitChange = { requested ->
                                 val sanitized = MediaStorageLimit.sanitize(requested)
                                 storageLimitMb = sanitized
                                 prefs.edit().putInt("media_storage_limit_mb", sanitized).apply()
-                                activityScope.launch {
-                                    runCatching {
-                                        mediaStorageRepository.enforceStorageLimit(
-                                            MediaStorageLimit.bytesFor(sanitized)
-                                        )
+                                if (autoDeleteEnabled) {
+                                    activityScope.launch {
+                                        runCatching {
+                                            mediaStorageRepository.enforceStorageLimit(
+                                                MediaStorageLimit.bytesFor(sanitized)
+                                            )
+                                        }
+                                        storageUsedBytes = runCatching {
+                                            mediaStorageRepository.getStorageUsageBytes()
+                                        }.getOrDefault(storageUsedBytes)
                                     }
-                                    storageUsedBytes = runCatching {
-                                        mediaStorageRepository.getStorageUsageBytes()
-                                    }.getOrDefault(storageUsedBytes)
                                 }
                             },
                             storageUsedBytes = storageUsedBytes,

@@ -40,6 +40,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -97,6 +99,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -127,6 +130,7 @@ import org.havenapp.neruppu.core.ui.theme.*
 import org.havenapp.neruppu.domain.model.Event
 import org.havenapp.neruppu.domain.model.EvidenceItem
 import org.havenapp.neruppu.domain.model.EvidenceKind
+import org.havenapp.neruppu.domain.model.MediaDeletionReason
 import org.havenapp.neruppu.domain.model.SensorType
 import org.havenapp.neruppu.domain.model.UploadStatus
 import org.havenapp.neruppu.ui.R
@@ -151,6 +155,8 @@ fun LogsScreen(
     val selectedEvidenceFilter by viewModel.evidenceFilter.collectAsState()
     val evidence by viewModel.evidence.collectAsState(initial = emptyList())
     val allEvidence by viewModel.allEvidence.collectAsState(initial = emptyList())
+    val clearingProtected = viewModel.isClearingProtected()
+    val hasDeleteCode = viewModel.hasDeleteCode()
     val deleteState by viewModel.deleteState.collectAsState()
     val exportMessage by viewModel.exportMessage.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -254,7 +260,7 @@ fun LogsScreen(
                 subtitle = "Confirm your fingerprint to clear events and media"
             ) { result ->
                 when (result) {
-                    BiometricAuth.Result.Authenticated -> viewModel.clearLogsAfterAuth()
+                    BiometricAuth.Result.Authenticated -> viewModel.onBiometricAuthenticated()
                     BiometricAuth.Result.UseCode -> viewModel.fallbackToPasswordDialog()
                     BiometricAuth.Result.Cancelled -> viewModel.cancelBiometricAuth()
                 }
@@ -299,6 +305,8 @@ fun LogsScreen(
 
             if (showDeleteDialog) {
                 DeleteConfirmationDialog(
+                    protectionEnabled = clearingProtected,
+                    hasCode = hasDeleteCode,
                     onConfirm = {
                         onRequestDelete()
                         showDeleteDialog = false
@@ -312,7 +320,7 @@ fun LogsScreen(
                     password = password,
                     onPasswordChange = { password = it },
                     onConfirm = {
-                        viewModel.clearLogs(password)
+                        viewModel.submitCode(password)
                         password = ""
                     },
                     onDismiss = {
@@ -420,6 +428,8 @@ fun LogsScreen(
                 EvidenceSection(
                     evidence = evidence,
                     allEvidence = allEvidence,
+                    protectionEnabled = clearingProtected,
+                    hasCode = hasDeleteCode,
                     selectedFilter = selectedEvidenceFilter,
                     onFilterChange = { viewModel.setEvidenceFilter(it) },
                     onExportMedia = ::requestExport,
@@ -442,7 +452,9 @@ private data class EvidenceDay(
 
 private data class ScrollbarMetrics(
     val thumbTop: Float,
-    val thumbHeight: Float
+    val thumbHeight: Float,
+    val viewportHeight: Float,
+    val maxScroll: Float
 )
 
 private fun evidenceDateLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String {
@@ -475,43 +487,71 @@ private fun EvidenceScrollbar(
     listState: LazyListState,
     modifier: Modifier = Modifier
 ) {
-    val minThumbPx = with(LocalDensity.current) { 32.dp.toPx() }
-    val metrics by remember(listState) {
-        derivedStateOf {
-            val info = listState.layoutInfo
-            val total = info.totalItemsCount
-            val visible = info.visibleItemsInfo
-            if (total == 0 || visible.isEmpty()) {
-                null
-            } else {
-                val viewportHeight = info.viewportSize.height.toFloat()
-                val averageItemHeight = visible.sumOf { it.size.toDouble() }.toFloat() / visible.size
-                val contentHeight = averageItemHeight * total
-                if (contentHeight <= viewportHeight || viewportHeight <= 0f) {
-                    null
-                } else {
-                    val thumbHeight = (viewportHeight / contentHeight * viewportHeight)
-                        .coerceIn(minThumbPx, viewportHeight)
-                    val first = visible.first()
-                    val scrollOffset = first.index * averageItemHeight + first.offset
-                    val maxScroll = (contentHeight - viewportHeight).coerceAtLeast(1f)
-                    val thumbTop = (scrollOffset / maxScroll * (viewportHeight - thumbHeight))
-                        .coerceIn(0f, (viewportHeight - thumbHeight).coerceAtLeast(0f))
-                    ScrollbarMetrics(thumbTop, thumbHeight)
-                }
-            }
+    val minThumbPx = with(LocalDensity.current) { 40.dp.toPx() }
+    val scope = rememberCoroutineScope()
+    var dragging by remember { mutableStateOf(false) }
+    val info = listState.layoutInfo
+    val visible = info.visibleItemsInfo
+    val metrics = if (info.totalItemsCount > 0 && visible.isNotEmpty()) {
+        val viewportHeight = info.viewportSize.height.toFloat()
+        val averageItemHeight = visible.sumOf { it.size.toDouble() }.toFloat() / visible.size
+        val contentHeight = averageItemHeight * info.totalItemsCount
+        if (contentHeight > viewportHeight && viewportHeight > 0f) {
+            val thumbHeight = (viewportHeight / contentHeight * viewportHeight)
+                .coerceIn(minThumbPx, viewportHeight)
+            val first = visible.first()
+            val scrollOffset = first.index * averageItemHeight + first.offset
+            val maxScroll = (contentHeight - viewportHeight).coerceAtLeast(1f)
+            val thumbTop = (scrollOffset / maxScroll * (viewportHeight - thumbHeight))
+                .coerceIn(0f, (viewportHeight - thumbHeight).coerceAtLeast(0f))
+            ScrollbarMetrics(thumbTop, thumbHeight, viewportHeight, maxScroll)
+        } else {
+            null
         }
+    } else {
+        null
     }
     val current = metrics ?: return
-    val thumbColor = Neruppu.colors.textSecondary.copy(alpha = 0.55f)
-    Canvas(modifier = modifier) {
-        val thumbWidth = 3.dp.toPx()
-        drawRoundRect(
-            color = thumbColor,
-            topLeft = Offset(size.width - thumbWidth - 2.dp.toPx(), current.thumbTop),
-            size = Size(thumbWidth, current.thumbHeight),
-            cornerRadius = CornerRadius(thumbWidth / 2f, thumbWidth / 2f)
-        )
+    val thumbColor = Neruppu.colors.textSecondary.copy(alpha = if (dragging) 0.9f else 0.65f)
+    Box(
+        modifier = modifier.pointerInput(listState) {
+            detectVerticalDragGestures(
+                onDragStart = { dragging = true },
+                onDragEnd = { dragging = false },
+                onDragCancel = { dragging = false },
+                onVerticalDrag = { change, dragAmount ->
+                    change.consume()
+                    val layout = listState.layoutInfo
+                    val vis = layout.visibleItemsInfo
+                    if (layout.totalItemsCount == 0 || vis.isEmpty()) {
+                        return@detectVerticalDragGestures
+                    }
+                    val viewportHeight = layout.viewportSize.height.toFloat()
+                    val avgHeight = vis.sumOf { it.size.toDouble() }.toFloat() / vis.size
+                    val contentHeight = avgHeight * layout.totalItemsCount
+                    if (viewportHeight <= 0f || contentHeight <= viewportHeight) {
+                        return@detectVerticalDragGestures
+                    }
+                    val thumbHeight = (viewportHeight / contentHeight * viewportHeight)
+                        .coerceIn(minThumbPx, viewportHeight)
+                    val thumbRange = (viewportHeight - thumbHeight).coerceAtLeast(1f)
+                    val maxScroll = (contentHeight - viewportHeight).coerceAtLeast(1f)
+                    scope.launch {
+                        listState.scrollBy(dragAmount / thumbRange * maxScroll)
+                    }
+                }
+            )
+        }
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val thumbWidth = 4.dp.toPx()
+            drawRoundRect(
+                color = thumbColor,
+                topLeft = Offset(size.width - thumbWidth, current.thumbTop),
+                size = Size(thumbWidth, current.thumbHeight),
+                cornerRadius = CornerRadius(thumbWidth / 2f, thumbWidth / 2f)
+            )
+        }
     }
 }
 
@@ -520,6 +560,8 @@ private fun EvidenceScrollbar(
 private fun EvidenceSection(
     evidence: List<EvidenceItem>,
     allEvidence: List<EvidenceItem>,
+    protectionEnabled: Boolean = false,
+    hasCode: Boolean = false,
     selectedFilter: String,
     onFilterChange: (String) -> Unit,
     onExportMedia: (String, EvidenceKind) -> Unit,
@@ -706,7 +748,11 @@ private fun EvidenceSection(
                 }
                 EvidenceScrollbar(
                     listState = listState,
-                    modifier = Modifier.matchParentSize()
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .width(36.dp)
+                        .padding(end = 20.dp)
                 )
             }
         }
@@ -729,10 +775,17 @@ private fun EvidenceSection(
             onDismissRequest = { pendingDelete = null },
             title = { Text("Delete selected media?") },
             text = {
-                Text(
-                    if (itemsToDelete.size == 1) "Permanently delete this media file?"
-                    else "Permanently delete ${itemsToDelete.size} media files?"
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (itemsToDelete.size == 1) "Permanently delete this media file?"
+                        else "Permanently delete ${itemsToDelete.size} media files?"
+                    )
+                    Text(
+                        deletionProtectionMessage(protectionEnabled, hasCode),
+                        color = Neruppu.colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             },
             confirmButton = {
                 Button(
@@ -1433,13 +1486,13 @@ fun EventItem(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    if (event.mediaUri != null) {
+                    if (event.mediaUri != null || event.photoDeletedReason != MediaDeletionReason.NONE) {
                         IconIndicator(Icons.Default.Image, if (mediaExists) Neruppu.colors.orange else Neruppu.colors.textSecondary)
                     }
-                    if (event.videoUri != null) {
+                    if (event.videoUri != null || event.videoDeletedReason != MediaDeletionReason.NONE) {
                         IconIndicator(Icons.Default.Videocam, if (videoExists) Neruppu.colors.blue else Neruppu.colors.textSecondary)
                     }
-                    if (event.audioUri != null) {
+                    if (event.audioUri != null || event.audioDeletedReason != MediaDeletionReason.NONE) {
                         IconIndicator(Icons.Default.AudioFile, if (audioExists) Neruppu.colors.blue else Neruppu.colors.textSecondary)
                     }
                     Spacer(modifier = Modifier.width(4.dp))
@@ -1490,16 +1543,16 @@ fun EventItem(
                     ) { Text("Share") }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-            } else if (event.mediaUri != null && !mediaExists) {
-                DeletedMediaPlaceholder("Photo was deleted")
+            } else if ((event.mediaUri != null || event.photoDeletedReason != MediaDeletionReason.NONE) && !mediaExists) {
+                DeletedMediaPlaceholder(deletedMediaMessage("Photo", event.photoDeletedReason))
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
             if (audioExists && event.audioUri != null) {
                 AudioPlayer(uriString = event.audioUri!!)
                 Spacer(modifier = Modifier.height(12.dp))
-            } else if (event.audioUri != null && !audioExists) {
-                DeletedMediaPlaceholder("Audio was deleted")
+            } else if ((event.audioUri != null || event.audioDeletedReason != MediaDeletionReason.NONE) && !audioExists) {
+                DeletedMediaPlaceholder(deletedMediaMessage("Audio", event.audioDeletedReason))
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
@@ -1572,8 +1625,8 @@ fun EventItem(
                     ) { Text("Share") }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-            } else if (event.videoUri != null && !videoExists) {
-                DeletedMediaPlaceholder("Video was deleted")
+            } else if ((event.videoUri != null || event.videoDeletedReason != MediaDeletionReason.NONE) && !videoExists) {
+                DeletedMediaPlaceholder(deletedMediaMessage("Video", event.videoDeletedReason))
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
@@ -1598,22 +1651,26 @@ fun EventItem(
             Text(detailMeta, color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
 
             Column(modifier = Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (event.mediaUri != null || event.videoUri != null || event.audioUri != null) {
+                if (event.mediaUri != null || event.videoUri != null || event.audioUri != null ||
+                    event.photoDeletedReason != MediaDeletionReason.NONE ||
+                    event.videoDeletedReason != MediaDeletionReason.NONE ||
+                    event.audioDeletedReason != MediaDeletionReason.NONE
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (event.mediaUri != null) {
+                        if (event.mediaUri != null || event.photoDeletedReason != MediaDeletionReason.NONE) {
                             Icon(Icons.Default.Image, null, modifier = Modifier.size(14.dp), tint = if (mediaExists) Neruppu.colors.orange else Neruppu.colors.textSecondary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(if (mediaExists) "Photo" else "Photo deleted", color = if (mediaExists) Neruppu.colors.textSecondary else Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
+                            Text(if (mediaExists) "Photo" else deletedMediaShort("Photo", event.photoDeletedReason), color = if (mediaExists) Neruppu.colors.textSecondary else Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
                         }
-                        if (event.videoUri != null) {
+                        if (event.videoUri != null || event.videoDeletedReason != MediaDeletionReason.NONE) {
                             Icon(Icons.Default.Videocam, null, modifier = Modifier.size(14.dp), tint = if (videoExists) Neruppu.colors.blue else Neruppu.colors.textSecondary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(if (videoExists) "Video" else "Video deleted", color = if (videoExists) Neruppu.colors.textSecondary else Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
+                            Text(if (videoExists) "Video" else deletedMediaShort("Video", event.videoDeletedReason), color = if (videoExists) Neruppu.colors.textSecondary else Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
                         }
-                        if (event.audioUri != null) {
+                        if (event.audioUri != null || event.audioDeletedReason != MediaDeletionReason.NONE) {
                             Icon(Icons.Default.AudioFile, null, modifier = Modifier.size(14.dp), tint = if (audioExists) Neruppu.colors.blue else Neruppu.colors.textSecondary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(if (audioExists) "Audio" else "Audio deleted", color = if (audioExists) Neruppu.colors.textSecondary else Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
+                            Text(if (audioExists) "Audio" else deletedMediaShort("Audio", event.audioDeletedReason), color = if (audioExists) Neruppu.colors.textSecondary else Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -1817,10 +1874,18 @@ fun formatTime(ms: Int): String {
     return "%02d:%02d".format(minutes, seconds)
 }
 
+private fun deletionProtectionMessage(protectionEnabled: Boolean, hasCode: Boolean): String = when {
+    protectionEnabled -> "You will be asked to verify your fingerprint or your code before anything is deleted."
+    hasCode -> "Authentication protection is off for clearing. You can enable it in Settings → Security → Authentication."
+    else -> "You can protect this action with authentication in Settings → Security → Authentication."
+}
+
 @Composable
 fun DeleteConfirmationDialog(
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    protectionEnabled: Boolean = false,
+    hasCode: Boolean = false
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1839,7 +1904,7 @@ fun DeleteConfirmationDialog(
                     color = Neruppu.colors.textSecondary
                 )
                 Text(
-                    "If protection is enabled, you will be asked to verify your identity before anything is removed.",
+                    deletionProtectionMessage(protectionEnabled, hasCode),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Neruppu.colors.textPrimary
                 )
@@ -1957,6 +2022,18 @@ fun DeleteConfirmationDialogPreview() {
     NeruppuTheme {
         DeleteConfirmationDialog(onConfirm = {}, onDismiss = {})
     }
+}
+
+private fun deletedMediaMessage(type: String, reason: MediaDeletionReason): String = when (reason) {
+    MediaDeletionReason.MANUAL -> "$type was deleted manually"
+    MediaDeletionReason.AUTOMATIC -> "$type was deleted automatically"
+    else -> "$type was deleted"
+}
+
+private fun deletedMediaShort(type: String, reason: MediaDeletionReason): String = when (reason) {
+    MediaDeletionReason.MANUAL -> "$type deleted manually"
+    MediaDeletionReason.AUTOMATIC -> "$type deleted automatically"
+    else -> "$type deleted"
 }
 
 @Composable

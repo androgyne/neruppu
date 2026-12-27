@@ -139,6 +139,9 @@ class MonitoringService : LifecycleService() {
     private val _audioLevel = MutableStateFlow(0f)
     val audioLevel: StateFlow<Float> = _audioLevel
 
+    private val _soundPausedReason = MutableStateFlow<String?>(null)
+    val soundPausedReason: StateFlow<String?> = _soundPausedReason
+
     private val _lightLevel = MutableStateFlow(0f)
     val lightLevel: StateFlow<Float> = _lightLevel
 
@@ -228,9 +231,12 @@ class MonitoringService : LifecycleService() {
                     updatePrefValues()
                     cameraManager.setPreRollActive(shouldPreRoll())
                 }
-                "media_storage_limit_mb" -> {
+                "media_storage_limit_mb", "auto_delete_enabled" -> {
                     Log.d("MonitoringService", "Prefs changed ($key), updating storage limit...")
                     updatePrefValues()
+                    if ((key == "media_storage_limit_mb" || key == "auto_delete_enabled") && autoDeleteEnabledPref) {
+                        enforceStorageLimit()
+                    }
                 }
             }
         }
@@ -277,6 +283,7 @@ class MonitoringService : LifecycleService() {
     private var wifiWasConnected = false
     private val batteryAlertTracker = BatteryAlertTracker()
     private var mediaStorageLimitMbPref = MediaStorageLimit.DEFAULT_MB
+    private var autoDeleteEnabledPref = MediaStorageLimit.DEFAULT_AUTO_DELETE
 
     private fun updatePrefValues() {
         val prefs = getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
@@ -348,6 +355,10 @@ class MonitoringService : LifecycleService() {
         }
         mediaStorageLimitMbPref = MediaStorageLimit.sanitize(
             prefs.getInt("media_storage_limit_mb", MediaStorageLimit.DEFAULT_MB)
+        )
+        autoDeleteEnabledPref = prefs.getBoolean(
+            MediaStorageLimit.PREF_AUTO_DELETE,
+            MediaStorageLimit.DEFAULT_AUTO_DELETE
         )
     }
 
@@ -451,9 +462,11 @@ class MonitoringService : LifecycleService() {
         serviceScope.launch {
             runCatching {
                 mediaStorageRepository.cleanupOrphanedMedia()
-                mediaStorageRepository.enforceStorageLimit(
-                    MediaStorageLimit.bytesFor(mediaStorageLimitMbPref)
-                )
+                if (autoDeleteEnabledPref) {
+                    mediaStorageRepository.enforceStorageLimit(
+                        MediaStorageLimit.bytesFor(mediaStorageLimitMbPref)
+                    )
+                }
             }.onFailure { error ->
                 Log.w("MonitoringService", "Storage cleanup failed", error)
             }
@@ -461,6 +474,7 @@ class MonitoringService : LifecycleService() {
     }
 
     private fun enforceStorageLimit() {
+        if (!autoDeleteEnabledPref) return
         serviceScope.launch {
             runCatching {
                 mediaStorageRepository.enforceStorageLimit(
@@ -938,6 +952,7 @@ class MonitoringService : LifecycleService() {
         sensorsJob = null
         isRecordingAudio.set(false)
         _audioLevel.value = 0f
+        _soundPausedReason.value = null
         _lightLevel.value = 0f
         lightHoldJob?.cancel()
         lightHoldJob = null
@@ -1190,6 +1205,8 @@ class MonitoringService : LifecycleService() {
             try {
                 // STOP microphone monitoring to release the AudioRecord instance
                 Log.d("MonitoringService", "Stopping microphone monitoring to allow recording...")
+                _soundPausedReason.value = "audio"
+                _audioLevel.value = 0f
                 microphoneJob?.cancel()
                 microphoneJob = null
                 uiSensorsJob?.cancel()
@@ -1223,6 +1240,7 @@ class MonitoringService : LifecycleService() {
 
                 // RESUME monitoring ASAP
                 isRecordingAudio.set(false)
+                _soundPausedReason.value = null
                 Log.d("MonitoringService", "Resetting audio recording flag and restarting monitoring.")
                 startMicrophoneMonitoring()
 
@@ -1412,6 +1430,8 @@ class MonitoringService : LifecycleService() {
                 "Recording ${durationMs / 1000}s video clip for event $eventId"
             )
             // Release AudioRecord before MediaRecorder starts capturing audio for the clip.
+            _soundPausedReason.value = "video"
+            _audioLevel.value = 0f
             microphoneJob?.cancel()
             microphoneJob = null
         }
@@ -1437,8 +1457,9 @@ class MonitoringService : LifecycleService() {
         } catch (e: Exception) {
             Log.e("MonitoringService", "Video capture failed for event $eventId", e)
         } finally {
-            if (!usePreRoll && _isMonitoring.value) {
-                startMicrophoneMonitoring()
+            if (!usePreRoll) {
+                _soundPausedReason.value = null
+                if (_isMonitoring.value) startMicrophoneMonitoring()
             }
         }
     }
