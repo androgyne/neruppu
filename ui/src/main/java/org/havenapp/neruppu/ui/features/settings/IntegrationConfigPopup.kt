@@ -75,6 +75,7 @@ fun IntegrationConfigPopup(
     actions: IntegrationConfigActions,
     fields: List<IntegrationField>,
     descriptionText: String,
+    warningText: String? = null,
     onOpenSettings: (() -> Unit)? = null
 ) {
     if (!isVisible) return
@@ -219,12 +220,25 @@ fun IntegrationConfigPopup(
                     }
                 }
 
-                if (!uiState.isSaved) {
+                if (!uiState.isSaved || integrationType == IntegrationType.SMS) {
                     Text(
                         text = descriptionText,
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         lineHeight = 16.sp
+                    )
+                }
+
+                if (warningText != null) {
+                    Text(
+                        text = warningText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NeruppuRed,
+                        lineHeight = 16.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(NeruppuRed.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
+                            .padding(10.dp)
                     )
                 }
             }

@@ -347,7 +347,7 @@ fun SettingsScreen(
                     )
                     IntegrationSettingRow(
                         icon = Icons.Default.Sms,
-                        label = "SMS alerts",
+                        label = "SMS Alerts",
                         isConfigured = smsUiState.isSaved,
                         enabled = hasTelephony,
                         statusText = if (!hasTelephony) "Unavailable on this device" else null,
@@ -491,7 +491,8 @@ fun SettingsScreen(
                 onValueChange = smsViewModel::onPhoneNumberChange
             )
         ),
-        descriptionText = "Provide a phone number to receive SMS alerts. Local or international format is accepted.",
+        descriptionText = "Provide a phone number to receive SMS alerts. SMS alerts are text only; photos, videos, and audio stay on this device.",
+        warningText = "SMS is not a secure means of communication. Messages are not encrypted and their metadata is retained for long periods. They can be accessed by mobile carriers, as well as law enforcement and intelligence agencies, depending on the jurisdiction.",
         onOpenSettings = if (smsUiState.permissionDenied) {
             {
                 val intent = android.content.Intent(
