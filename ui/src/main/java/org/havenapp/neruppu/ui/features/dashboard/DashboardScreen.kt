@@ -42,9 +42,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.camera.core.Preview as CameraPreview
 import org.havenapp.neruppu.core.ui.theme.*
 import org.havenapp.neruppu.ui.R
 import org.havenapp.neruppu.ui.components.BigButton
+import org.havenapp.neruppu.ui.components.CameraPreviewBox
 import org.havenapp.neruppu.ui.components.SensorCard
 
 private const val MOTION_THRESHOLD_LOW = 20.0
@@ -66,8 +68,14 @@ fun DashboardScreen(
     sessionStartTime: Long = 0L,
     lastGuardedTime: Long = 0L,
     // Camera integration
-    useFrontCamera: Boolean = false
+    useFrontCamera: Boolean = false,
+    cameraLensLabel: String = "",
+    onCameraPreviewProviderChanged: (CameraPreview.SurfaceProvider?) -> Unit = {}
 ) {
+    var showCameraPreview by remember { mutableStateOf(false) }
+    LaunchedEffect(isMonitoring) {
+        if (!isMonitoring) showCameraPreview = false
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -78,7 +86,10 @@ fun DashboardScreen(
                 .fillMaxSize()
         ) {
             // Status Bar & Topbar
-            DashboardTopbar()
+            DashboardTopbar(
+                isMonitoring = isMonitoring,
+                onCameraClick = { showCameraPreview = true }
+            )
 
             // Shield Hero Section
             ShieldHero(isMonitoring = isMonitoring, sessionStartTime = sessionStartTime, lastGuardedTime = lastGuardedTime)
@@ -139,13 +150,67 @@ fun DashboardScreen(
                 )
             }
         }
+
+        if (showCameraPreview && isMonitoring) {
+            CameraPreviewDialog(
+                lensLabel = cameraLensLabel,
+                onDismiss = { showCameraPreview = false },
+                onProvider = onCameraPreviewProviderChanged
+            )
+        }
     }
 }
 
-
+@Composable
+private fun CameraPreviewDialog(
+    lensLabel: String,
+    onDismiss: () -> Unit,
+    onProvider: (CameraPreview.SurfaceProvider?) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF151515),
+        shape = RoundedCornerShape(18.dp),
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Camera preview",
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (lensLabel.isNotBlank()) {
+                    Text(
+                        text = lensLabel,
+                        color = TextSecondary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        },
+        text = {
+            CameraPreviewBox(
+                onProvider = onProvider,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.Black)
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = Color.White.copy(alpha = 0.72f))
+            }
+        }
+    )
+}
 
 @Composable
-fun DashboardTopbar() {
+fun DashboardTopbar(
+    isMonitoring: Boolean = false,
+    onCameraClick: (() -> Unit)? = null
+) {
     Column {
         // Topbar
         Row(
@@ -177,6 +242,22 @@ fun DashboardTopbar() {
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp
                 )
+            }
+            if (isMonitoring && onCameraClick != null) {
+                IconButton(
+                    onClick = onCameraClick,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .background(NeruppuOrange.copy(alpha = 0.14f), CircleShape)
+                        .border(1.dp, NeruppuOrange.copy(alpha = 0.65f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = "Show camera preview",
+                        tint = NeruppuOrange,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
         }
     }

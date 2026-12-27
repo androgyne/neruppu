@@ -208,6 +208,8 @@ class MainActivity : ComponentActivity() {
             )
         }
         val cameraLensOptions = remember { cameraManager.availableLensOptions() }
+        val cameraLensLabel = cameraLensOptions.firstOrNull { it.mode == cameraLensMode }?.label
+            ?: "Rear — Auto (widest available)"
         var useFrontCamera by remember { mutableStateOf(cameraLensMode == CameraLensOption.MODE_FRONT) }
         var showCameraPreview by remember { mutableStateOf(false) }
         LaunchedEffect(selectedTab) {
@@ -296,7 +298,11 @@ class MainActivity : ComponentActivity() {
                                     },
                                 useFrontCamera = useFrontCamera,
                                 sessionStartTime = sessionStartTime,
-                                lastGuardedTime = lastGuardedTime
+                                lastGuardedTime = lastGuardedTime,
+                                cameraLensLabel = cameraLensLabel,
+                                onCameraPreviewProviderChanged = { provider ->
+                                    monitoringService.value?.setCameraPreviewProvider(provider)
+                                }
                             )
 
                             val lifecycleOwner = LocalLifecycleOwner.current
