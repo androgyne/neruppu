@@ -29,6 +29,7 @@ import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
 import org.havenapp.neruppu.domain.repository.DeletePasswordRepository
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
+import org.havenapp.neruppu.domain.repository.SmsConfigRepository
 import org.havenapp.neruppu.domain.repository.TelegramConfigRepository
 import org.havenapp.neruppu.domain.transport.AlertTransport
 import org.junit.Rule
@@ -61,12 +62,21 @@ class SettingsScreenTest {
                     telegramViewModel = TelegramSettingsViewModel(
                         configRepository = FakeTelegramConfigRepository(),
                         matrixConfigRepository = FakeMatrixConfigRepository(),
+                        smsConfigRepository = FakeSmsConfigRepository(),
                         alertTargetRepository = FakeAlertTargetRepository(),
                         alertTransport = FakeAlertTransport()
                     ),
                     matrixViewModel = MatrixSettingsViewModel(
                         configRepository = FakeMatrixConfigRepository(),
                         telegramConfigRepository = FakeTelegramConfigRepository(),
+                        smsConfigRepository = FakeSmsConfigRepository(),
+                        alertTargetRepository = FakeAlertTargetRepository(),
+                        alertTransport = FakeAlertTransport()
+                    ),
+                    smsViewModel = SmsSettingsViewModel(
+                        configRepository = FakeSmsConfigRepository(),
+                        telegramConfigRepository = FakeTelegramConfigRepository(),
+                        matrixConfigRepository = FakeMatrixConfigRepository(),
                         alertTargetRepository = FakeAlertTargetRepository(),
                         alertTransport = FakeAlertTransport()
                     ),
@@ -102,12 +112,21 @@ class SettingsScreenTest {
                     telegramViewModel = TelegramSettingsViewModel(
                         configRepository = FakeTelegramConfigRepository(),
                         matrixConfigRepository = FakeMatrixConfigRepository(),
+                        smsConfigRepository = FakeSmsConfigRepository(),
                         alertTargetRepository = FakeAlertTargetRepository(),
                         alertTransport = FakeAlertTransport()
                     ),
                     matrixViewModel = MatrixSettingsViewModel(
                         configRepository = FakeMatrixConfigRepository(),
                         telegramConfigRepository = FakeTelegramConfigRepository(),
+                        smsConfigRepository = FakeSmsConfigRepository(),
+                        alertTargetRepository = FakeAlertTargetRepository(),
+                        alertTransport = FakeAlertTransport()
+                    ),
+                    smsViewModel = SmsSettingsViewModel(
+                        configRepository = FakeSmsConfigRepository(),
+                        telegramConfigRepository = FakeTelegramConfigRepository(),
+                        matrixConfigRepository = FakeMatrixConfigRepository(),
                         alertTargetRepository = FakeAlertTargetRepository(),
                         alertTransport = FakeAlertTransport()
                     ),
@@ -133,6 +152,12 @@ private class FakeMatrixConfigRepository : MatrixConfigRepository {
     override var homeserverUrl: String = ""
     override var roomId: String = ""
     override var accessToken: String = ""
+    override val isComplete: Boolean = false
+    override fun clear() {}
+}
+
+private class FakeSmsConfigRepository : SmsConfigRepository {
+    override var phoneNumber: String = ""
     override val isComplete: Boolean = false
     override fun clear() {}
 }
