@@ -280,12 +280,7 @@ fun SettingsScreen(
                     SettingRow(
                         icon = Icons.Default.Videocam,
                         label = "Save videos",
-                        subLabel = when {
-                            !saveVideos -> "Save videos off"
-                            videoCaptureScope == VideoCaptureScope.ALL_SENSOR_EVENTS ->
-                                "${VideoDuration.label(videoDurationSeconds)} video clip · all sensor events"
-                            else -> "${VideoDuration.label(videoDurationSeconds)} video clip · motion detection only"
-                        },
+                        subLabel = "${VideoDuration.label(videoDurationSeconds)} video clip with sound",
                         checked = saveVideos,
                         onCheckedChange = onSaveVideosToggle
                     )
