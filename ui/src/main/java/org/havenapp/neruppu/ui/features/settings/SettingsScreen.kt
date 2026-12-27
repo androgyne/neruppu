@@ -265,7 +265,11 @@ fun SettingsScreen(
                     SettingRow(
                         icon = Icons.Default.Photo,
                         label = "Save photos",
-                        subLabel = if (photoCaptureScope == PhotoCaptureScope.ALL_EVENTS) "All events" else "Motion detection only",
+                        subLabel = when {
+                            !savePhotos -> "Save photos off"
+                            photoCaptureScope == PhotoCaptureScope.ALL_EVENTS -> "All events"
+                            else -> "Motion detection only"
+                        },
                         checked = savePhotos,
                         onCheckedChange = onSavePhotosToggle
                     )
