@@ -46,6 +46,7 @@ class MediaUploadRepositoryTest {
     private lateinit var telegramTransport: AlertTransport
     private lateinit var matrixTransport: AlertTransport
     private lateinit var ntfyTransport: AlertTransport
+    private lateinit var smsTransport: AlertTransport
     private lateinit var mediaUploadRepository: MediaUploadRepository
 
     private lateinit var testFile: File
@@ -57,13 +58,15 @@ class MediaUploadRepositoryTest {
         telegramTransport = mockk()
         matrixTransport = mockk()
         ntfyTransport = mockk()
+        smsTransport = mockk()
         mediaUploadRepository = MediaUploadRepositoryImpl(
             context = mockk(),
             sensorRepository = sensorRepository,
             alertTargetRepository = alertTargetRepository,
             telegramTransport = telegramTransport,
             matrixTransport = matrixTransport,
-            ntfyTransport = ntfyTransport
+            ntfyTransport = ntfyTransport,
+            smsTransport = smsTransport
         )
         testFile = tempFolder.newFile("test.jpg")
         testFile.writeBytes(byteArrayOf(1, 2, 3))
@@ -385,5 +388,33 @@ class MediaUploadRepositoryTest {
             uploadedAt = null,
             failureReason = "Text upload failed: HTTP 500"
         ) }
+    }
+
+    @Test
+    fun `TC-MUP-10 SMS success keeps media file`() = runBlocking {
+        val event = Event(
+            id = 1L,
+            sensorType = SensorType.CAMERA_MOTION,
+            description = "Motion detected",
+            mediaUri = testFile.absolutePath,
+            uploadStatus = UploadStatus.PENDING
+        )
+        every { alertTargetRepository.activeTarget } returns AlertTarget.SMS
+        coEvery { sensorRepository.getPendingUploadEvents(any()) } returns listOf(event)
+        coEvery { smsTransport.send(any()) } returns Result.success(Unit)
+        coEvery { sensorRepository.updateEventUploadStatus(any(), any(), any(), any(), any()) } just Runs
+
+        val result = mediaUploadRepository.uploadPendingEvents()
+
+        assertTrue(result)
+        coVerify { smsTransport.send(any()) }
+        coVerify { sensorRepository.updateEventUploadStatus(
+            eventId = 1L,
+            status = UploadStatus.UPLOADED,
+            target = "SMS",
+            uploadedAt = any(),
+            failureReason = null
+        ) }
+        assertTrue(testFile.exists())
     }
 }

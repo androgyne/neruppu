@@ -25,7 +25,7 @@ class AlertTargetStoreTest {
 
     @Test
     fun `TC-TARGET-01 AlertTarget enum values`() {
-        assertEquals(4, AlertTarget.values().size)
+        assertEquals(5, AlertTarget.values().size)
         assertEquals(AlertTarget.NONE, AlertTarget.valueOf("NONE"))
         assertEquals(AlertTarget.TELEGRAM, AlertTarget.valueOf("TELEGRAM"))
         assertEquals(AlertTarget.MATRIX, AlertTarget.valueOf("MATRIX"))
@@ -37,6 +37,7 @@ class AlertTargetStoreTest {
         assertEquals(AlertTarget.TELEGRAM, AlertTarget.valueOf(AlertTarget.TELEGRAM.name))
         assertEquals(AlertTarget.MATRIX, AlertTarget.valueOf(AlertTarget.MATRIX.name))
         assertEquals(AlertTarget.NTFY, AlertTarget.valueOf(AlertTarget.NTFY.name))
+        assertEquals(AlertTarget.SMS, AlertTarget.valueOf(AlertTarget.SMS.name))
         assertEquals(AlertTarget.NONE, AlertTarget.valueOf(AlertTarget.NONE.name))
     }
 

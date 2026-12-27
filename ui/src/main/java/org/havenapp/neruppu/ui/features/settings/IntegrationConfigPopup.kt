@@ -48,7 +48,7 @@ data class TestStatus(
 )
 
 enum class IntegrationType {
-    TELEGRAM, MATRIX, NTFY
+    TELEGRAM, MATRIX, NTFY, SMS
 }
 
 data class IntegrationField(
@@ -91,7 +91,9 @@ fun IntegrationConfigPopup(
     ntfyExtras: NtfyPopupExtras? = null,
     showMockMessage: Boolean = true,
     testButtonLabel: String = "Test connection",
-    mockButtonLabel: String = "Send mock alert"
+    mockButtonLabel: String = "Send mock alert",
+    warningText: String? = null,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     if (!isVisible) return
 
@@ -103,6 +105,7 @@ fun IntegrationConfigPopup(
                     IntegrationType.TELEGRAM -> "Telegram alerts"
                     IntegrationType.MATRIX -> "Matrix alerts"
                     IntegrationType.NTFY -> "ntfy alerts"
+                    IntegrationType.SMS -> "SMS Alerts"
                 },
                 style = MaterialTheme.typography.headlineSmall,
                 color = Neruppu.colors.textPrimary
@@ -195,7 +198,10 @@ fun IntegrationConfigPopup(
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Neruppu.colors.orange)
                     ) {
-                        Text("Save Config", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (integrationType == IntegrationType.SMS) "Save config" else "Save Config",
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
 
                     OutlinedButton(
@@ -213,12 +219,15 @@ fun IntegrationConfigPopup(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text(testButtonLabel, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (integrationType == IntegrationType.SMS) "Test SMS" else testButtonLabel,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
 
-                if (uiState.isSaved && showMockMessage) {
+                if (uiState.isSaved && showMockMessage && integrationType != IntegrationType.SMS) {
                     Button(
                         onClick = { actions.sendMockMessage() },
                         modifier = Modifier.fillMaxWidth(),
@@ -257,20 +266,50 @@ fun IntegrationConfigPopup(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (status.success) "Connection successful" else status.error ?: "Connection failed",
+                            text = if (status.success) {
+                                if (integrationType == IntegrationType.SMS) "Test SMS sent!" else "Connection successful"
+                            } else {
+                                status.error ?: "Connection failed"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (status.success) Neruppu.colors.green else Neruppu.colors.red,
                             fontWeight = FontWeight.Medium
                         )
                     }
+                    if (!status.success && onOpenSettings != null) {
+                        TextButton(
+                            onClick = onOpenSettings,
+                            contentPadding = PaddingValues(0.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Text(
+                                "Open app settings",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
                 }
 
-                if (!uiState.isSaved) {
+                if (!uiState.isSaved || integrationType == IntegrationType.SMS) {
                     Text(
                         text = descriptionText,
                         style = MaterialTheme.typography.bodySmall,
                         color = Neruppu.colors.textSecondary,
                         lineHeight = 16.sp
+                    )
+                }
+
+                if (warningText != null) {
+                    Text(
+                        text = warningText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Neruppu.colors.red,
+                        lineHeight = 16.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Neruppu.colors.red.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
+                            .padding(10.dp)
                     )
                 }
             }

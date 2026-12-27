@@ -72,6 +72,7 @@ class AlertTargetStore @Inject constructor(
             "TELEGRAM" -> AlertTarget.TELEGRAM
             "MATRIX" -> AlertTarget.MATRIX
             "NTFY" -> AlertTarget.NTFY
+            "SMS" -> AlertTarget.SMS
             else -> AlertTarget.NONE
         }
     }

@@ -21,5 +21,6 @@ enum class AlertTarget {
     NONE,
     TELEGRAM,
     MATRIX,
-    NTFY
+    NTFY,
+    SMS
 }

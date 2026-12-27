@@ -17,6 +17,10 @@
 
 package org.havenapp.neruppu.ui.features.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -59,6 +63,7 @@ import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Storage
@@ -97,6 +102,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -109,6 +115,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.camera.core.Preview as CameraPreview
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.delay
 import org.havenapp.neruppu.domain.model.AlertTarget
@@ -123,6 +130,7 @@ import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.VideoCaptureScope
 import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.domain.util.SensorSensitivity
+import org.havenapp.neruppu.domain.util.SmsPhoneNumber
 import org.havenapp.neruppu.ui.components.ScreenHeader
 import org.havenapp.neruppu.ui.components.SensorCard
 import kotlin.math.roundToInt
@@ -205,6 +213,7 @@ fun SettingsScreen(
     telegramViewModel: TelegramSettingsViewModel = hiltViewModel(),
     matrixViewModel: MatrixSettingsViewModel = hiltViewModel(),
     ntfyViewModel: NtfySettingsViewModel = hiltViewModel(),
+    smsViewModel: SmsSettingsViewModel = hiltViewModel(),
     integrationsViewModel: IntegrationsViewModel = hiltViewModel(),
     deletePasswordViewModel: DeletePasswordSettingsViewModel = hiltViewModel()
 ) {
@@ -212,15 +221,58 @@ fun SettingsScreen(
     val telegramUiState by telegramViewModel.uiState.collectAsState()
     val matrixUiState by matrixViewModel.uiState.collectAsState()
     val ntfyUiState by ntfyViewModel.uiState.collectAsState()
+    val smsUiState by smsViewModel.uiState.collectAsState()
     val activeTarget by integrationsViewModel.activeTarget.collectAsState()
     val deletePasswordUiState by deletePasswordViewModel.uiState.collectAsState()
 
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val hasTelephony = remember(context) {
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
+    }
 
     var showTelegramConfig by remember { mutableStateOf(false) }
     var showMatrixConfig by remember { mutableStateOf(false) }
     var showNtfyConfig by remember { mutableStateOf(false) }
+    var showSmsConfig by remember { mutableStateOf(false) }
+    var pendingSmsAction by remember { mutableStateOf<String?>(null) }
+
+    val smsPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val action = pendingSmsAction
+        pendingSmsAction = null
+        if (!granted) {
+            smsViewModel.onPermissionDenied()
+            showSmsConfig = true
+        } else if (action == "activate") {
+            smsViewModel.availabilityError()?.let { reason ->
+                smsViewModel.showAvailabilityError(reason)
+                showSmsConfig = true
+            } ?: integrationsViewModel.setIntegrationActive(AlertTarget.SMS, true)
+        } else if (action == "test") {
+            smsViewModel.testConnection()
+        }
+    }
+
+    val smsActions = object : IntegrationConfigActions {
+        override fun saveConfig(): Boolean = smsViewModel.saveConfig()
+
+        override fun testConnection() {
+            smsViewModel.availabilityError()?.let { reason ->
+                smsViewModel.showAvailabilityError(reason)
+                return
+            }
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+                smsViewModel.testConnection()
+            } else {
+                pendingSmsAction = "test"
+                smsPermissionLauncher.launch(Manifest.permission.SEND_SMS)
+            }
+        }
+
+        override fun sendMockMessage() = smsViewModel.sendMockMessage()
+    }
     var showSetupPasswordDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
     var showRemovePasswordDialog by remember { mutableStateOf(false) }
@@ -931,6 +983,30 @@ fun SettingsScreen(
                         onActiveChange = { integrationsViewModel.setIntegrationActive(AlertTarget.NTFY, it) },
                         onClick = { showNtfyConfig = true }
                     )
+                    IntegrationSettingRow(
+                        icon = Icons.Default.Sms,
+                        label = "SMS Alerts",
+                        isConfigured = smsUiState.isSaved,
+                        isActive = activeTarget == AlertTarget.SMS,
+                        enabled = hasTelephony,
+                        statusText = if (!hasTelephony) "Unavailable on this device" else null,
+                        onActiveChange = { active ->
+                            if (!active) {
+                                integrationsViewModel.setIntegrationActive(AlertTarget.SMS, false)
+                            } else {
+                                smsViewModel.availabilityError()?.let { reason ->
+                                    smsViewModel.showAvailabilityError(reason)
+                                    showSmsConfig = true
+                                } ?: if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+                                    integrationsViewModel.setIntegrationActive(AlertTarget.SMS, true)
+                                } else {
+                                    pendingSmsAction = "activate"
+                                    smsPermissionLauncher.launch(Manifest.permission.SEND_SMS)
+                                }
+                            }
+                        },
+                        onClick = { if (hasTelephony) showSmsConfig = true }
+                    )
                 }
 
                 SectionTitle("Storage")
@@ -1285,6 +1361,34 @@ fun SettingsScreen(
         ),
         showMockMessage = false
     )
+
+    IntegrationConfigPopup(
+        integrationType = IntegrationType.SMS,
+        isVisible = showSmsConfig,
+        onDismiss = { showSmsConfig = false },
+        uiState = smsUiState,
+        actions = smsActions,
+        fields = listOf(
+            IntegrationField(
+                label = "Phone number",
+                placeholder = "+33 6 12 34 56 78",
+                value = smsUiState.phoneNumber,
+                onValueChange = smsViewModel::onPhoneNumberChange
+            )
+        ),
+        descriptionText = "Provide a phone number to receive SMS alerts. SMS alerts are text only; photos, videos, and audio stay on this device.",
+        warningText = "SMS is not a secure means of communication. Messages are not encrypted and their metadata are retained for long periods. They can be accessed by mobile carriers, as well as law enforcement and intelligence agencies, depending on the jurisdiction.",
+        showMockMessage = false,
+        onOpenSettings = if (smsUiState.permissionDenied) {
+            {
+                val intent = android.content.Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.fromParts("package", context.packageName, null)
+                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+            }
+        } else null
+    )
 }
 
 @Composable
@@ -1505,13 +1609,16 @@ fun IntegrationSettingRow(
     label: String,
     isConfigured: Boolean,
     isActive: Boolean = false,
+    enabled: Boolean = true,
+    statusText: String? = null,
     onActiveChange: (Boolean) -> Unit = {},
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.55f)
             .background(Neruppu.colors.surface, RoundedCornerShape(12.dp))
             .border(0.5.dp, Neruppu.colors.border, RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 12.dp),
@@ -1527,17 +1634,18 @@ fun IntegrationSettingRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(label, color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             Text(
-                when {
+                statusText ?: when {
                     !isConfigured -> "Not configured · Tap to set up"
                     isActive -> "Active"
                     else -> "Configured · Inactive"
                 },
-                color = if (isActive) Neruppu.colors.green else Neruppu.colors.textSecondary,
+                color = if (isActive && statusText == null) Neruppu.colors.green else Neruppu.colors.textSecondary,
                 style = MaterialTheme.typography.bodySmall
             )
         }
         Switch(
             checked = isActive,
+            enabled = enabled,
             onCheckedChange = { checked ->
                 if (isConfigured) onActiveChange(checked) else onClick()
             },

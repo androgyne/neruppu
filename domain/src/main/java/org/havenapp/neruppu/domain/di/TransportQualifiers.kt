@@ -30,3 +30,7 @@ annotation class TelegramTransport
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class NtfyTransport
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class SmsTransport
