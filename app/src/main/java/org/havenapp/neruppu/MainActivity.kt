@@ -38,6 +38,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -228,6 +230,8 @@ class MainActivity : FragmentActivity() {
         var pendingStopAfterAuth by remember { mutableStateOf(false) }
         var showStopCodeDialog by remember { mutableStateOf(false) }
         var stopCode by remember { mutableStateOf("") }
+        var showEventsCodeDialog by remember { mutableStateOf(false) }
+        var eventsCode by remember { mutableStateOf("") }
 
         val performVerifiedStop: () -> Unit = {
             val currentService = monitoringService.value
@@ -267,6 +271,48 @@ class MainActivity : FragmentActivity() {
             }
         }
 
+        val requestEventsAuthentication: () -> Unit = {
+            val protectedEvents = deletePasswordRepository.hasPassword() &&
+                authProtectionRepository.protectEvents
+            if (!protectedEvents) {
+                selectedTab = 1
+            } else {
+                val activity = context as? FragmentActivity
+                if (activity != null && BiometricAuth.isAvailable(context)) {
+                    BiometricAuth.authenticate(
+                        activity = activity,
+                        title = "Verify to view past events",
+                        subtitle = "Confirm your fingerprint to view past events"
+                    ) { result ->
+                        when (result) {
+                            BiometricAuth.Result.Authenticated -> selectedTab = 1
+                            BiometricAuth.Result.UseCode -> {
+                                eventsCode = ""
+                                showEventsCodeDialog = true
+                            }
+                            BiometricAuth.Result.Cancelled -> Unit
+                        }
+                    }
+                } else {
+                    eventsCode = ""
+                    showEventsCodeDialog = true
+                }
+            }
+        }
+
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP && selectedTab == 1 &&
+                    deletePasswordRepository.hasPassword() && authProtectionRepository.protectEvents
+                ) {
+                    selectedTab = 0
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
+
         LaunchedEffect(stopAuthRequestToken) {
             if (stopAuthRequestToken > 0) {
                 selectedTab = 0
@@ -304,7 +350,7 @@ class MainActivity : FragmentActivity() {
                     )
                     NavigationBarItem(
                         selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
+                        onClick = { requestEventsAuthentication() },
                         icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_events), style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
@@ -460,6 +506,41 @@ class MainActivity : FragmentActivity() {
                         onDismiss = {
                             showStopCodeDialog = false
                             stopCode = ""
+                        }
+                    )
+                }
+
+                if (showEventsCodeDialog) {
+                    PasswordManagementDialog(
+                        title = "Verify code",
+                        description = "Enter your code to view past events. If you cancel, events stay hidden.",
+                        fields = listOf(
+                            PasswordField(
+                                label = "Code",
+                                value = eventsCode,
+                                onValueChange = { eventsCode = it.filter(Char::isDigit) },
+                                isPassword = true,
+                                digitsOnly = true
+                            )
+                        ),
+                        confirmText = "Verify",
+                        isVisible = showEventsCodeDialog,
+                        onConfirm = {
+                            if (deletePasswordRepository.verifyPassword(eventsCode)) {
+                                showEventsCodeDialog = false
+                                eventsCode = ""
+                                selectedTab = 1
+                            } else {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Code is incorrect.",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        onDismiss = {
+                            showEventsCodeDialog = false
+                            eventsCode = ""
                         }
                     )
                 }

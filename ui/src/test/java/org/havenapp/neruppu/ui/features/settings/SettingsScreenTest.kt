@@ -162,5 +162,6 @@ private class FakeDeletePasswordRepository : DeletePasswordRepository {
 private class SettingsFakeAuthProtectionRepository : AuthProtectionRepository {
     override var protectClearing: Boolean = true
     override var protectStopping: Boolean = false
+    override var protectEvents: Boolean = false
     override fun resetProtection() {}
 }

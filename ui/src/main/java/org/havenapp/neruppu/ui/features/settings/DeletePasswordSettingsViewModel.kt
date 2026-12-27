@@ -33,6 +33,7 @@ data class DeletePasswordUiState(
     val hasPassword: Boolean = false,
     val protectClearing: Boolean = false,
     val protectStopping: Boolean = false,
+    val protectEvents: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null
@@ -50,7 +51,8 @@ class DeletePasswordSettingsViewModel @Inject constructor(
                 if (!hasCode) authProtectionRepository.resetProtection()
             },
             protectClearing = authProtectionRepository.protectClearing,
-            protectStopping = authProtectionRepository.protectStopping
+            protectStopping = authProtectionRepository.protectStopping,
+            protectEvents = authProtectionRepository.protectEvents
         )
     )
     val uiState: StateFlow<DeletePasswordUiState> = _uiState.asStateFlow()
@@ -67,12 +69,14 @@ class DeletePasswordSettingsViewModel @Inject constructor(
             deletePasswordRepository.setPassword(newPassword)
             authProtectionRepository.protectClearing = true
             authProtectionRepository.protectStopping = false
+            authProtectionRepository.protectEvents = false
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     hasPassword = true,
                     protectClearing = true,
                     protectStopping = false,
+                    protectEvents = false,
                     successMessage = "Authentication code set"
                 )
             }
@@ -112,6 +116,7 @@ class DeletePasswordSettingsViewModel @Inject constructor(
                         hasPassword = false,
                         protectClearing = false,
                         protectStopping = false,
+                        protectEvents = false,
                         successMessage = "Authentication code removed"
                     )
                 }
@@ -132,6 +137,12 @@ class DeletePasswordSettingsViewModel @Inject constructor(
         if (!_uiState.value.hasPassword) return
         authProtectionRepository.protectStopping = enabled
         _uiState.update { it.copy(protectStopping = enabled) }
+    }
+
+    fun setProtectEvents(enabled: Boolean) {
+        if (!_uiState.value.hasPassword) return
+        authProtectionRepository.protectEvents = enabled
+        _uiState.update { it.copy(protectEvents = enabled) }
     }
 
     fun clearMessages() {

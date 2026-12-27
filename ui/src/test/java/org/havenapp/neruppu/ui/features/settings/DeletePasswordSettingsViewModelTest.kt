@@ -120,6 +120,7 @@ class DeletePasswordSettingsViewModelTest {
 private class FakeAuthProtectionRepository : AuthProtectionRepository {
     override var protectClearing: Boolean = true
     override var protectStopping: Boolean = false
+    override var protectEvents: Boolean = false
     override fun resetProtection() {
         protectClearing = false
         protectStopping = false

@@ -286,16 +286,18 @@ fun SettingsScreen(
                     )
                 }
 
-                SectionTitle("Log deletion")
+                SectionTitle("Security")
                 AuthenticationSection(
                     hasCode = deletePasswordUiState.hasPassword,
                     protectClearing = deletePasswordUiState.protectClearing,
                     protectStopping = deletePasswordUiState.protectStopping,
+                    protectEvents = deletePasswordUiState.protectEvents,
                     onSetCode = { showSetupPasswordDialog = true },
                     onChangeCode = { showChangePasswordDialog = true },
                     onRemoveCode = { showRemovePasswordDialog = true },
                     onProtectClearingChange = deletePasswordViewModel::setProtectClearing,
-                    onProtectStoppingChange = deletePasswordViewModel::setProtectStopping
+                    onProtectStoppingChange = deletePasswordViewModel::setProtectStopping,
+                    onProtectEventsChange = deletePasswordViewModel::setProtectEvents
                 )
 
                 SectionTitle("Integrations")
@@ -448,19 +450,27 @@ fun AuthenticationSection(
     hasCode: Boolean,
     protectClearing: Boolean,
     protectStopping: Boolean,
+    protectEvents: Boolean,
     onSetCode: () -> Unit,
     onChangeCode: () -> Unit,
     onRemoveCode: () -> Unit,
     onProtectClearingChange: (Boolean) -> Unit,
-    onProtectStoppingChange: (Boolean) -> Unit
+    onProtectStoppingChange: (Boolean) -> Unit,
+    onProtectEventsChange: (Boolean) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val protectedAreas = buildList {
+        if (protectClearing) add("clearing")
+        if (protectStopping) add("stopping")
+        if (protectEvents) add("past events")
+    }
     val summary = when {
         !hasCode -> "Prevent unauthorized access with a code"
-        protectClearing && protectStopping -> "Protects clearing and stopping"
-        protectClearing -> "Protects clearing logs and media"
-        protectStopping -> "Protects stopping guarding"
-        else -> "Code set · No protection"
+        protectedAreas.isEmpty() -> "Code set · No protection"
+        protectedAreas.size == 1 -> "Protects ${protectedAreas.first()}"
+        else -> "Protects " +
+            protectedAreas.dropLast(1).joinToString(", ") +
+            " and " + protectedAreas.last()
     }
 
     Column {
@@ -538,6 +548,20 @@ fun AuthenticationSection(
                     checked = protectStopping,
                     enabled = hasCode,
                     onCheckedChange = onProtectStoppingChange
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(0.5.dp)
+                        .background(BorderTertiary)
+                )
+                AuthScopeRow(
+                    icon = Icons.Default.Visibility,
+                    title = "Accessing past events",
+                    hint = "Prevent unauthorized access to past events",
+                    checked = protectEvents,
+                    enabled = hasCode,
+                    onCheckedChange = onProtectEventsChange
                 )
                 Box(
                     modifier = Modifier

@@ -19,5 +19,6 @@ package org.havenapp.neruppu.domain.repository
 interface AuthProtectionRepository {
     var protectClearing: Boolean
     var protectStopping: Boolean
+    var protectEvents: Boolean
     fun resetProtection()
 }

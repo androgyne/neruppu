@@ -38,12 +38,21 @@ class AuthProtectionStore @Inject constructor(
         get() = prefs.getBoolean(KEY_STOP, false)
         set(value) = prefs.edit().putBoolean(KEY_STOP, value).apply()
 
+    override var protectEvents: Boolean
+        get() = prefs.getBoolean(KEY_EVENTS, false)
+        set(value) = prefs.edit().putBoolean(KEY_EVENTS, value).apply()
+
     override fun resetProtection() {
-        prefs.edit().putBoolean(KEY_CLEAR, false).putBoolean(KEY_STOP, false).apply()
+        prefs.edit()
+            .putBoolean(KEY_CLEAR, false)
+            .putBoolean(KEY_STOP, false)
+            .putBoolean(KEY_EVENTS, false)
+            .apply()
     }
 
     companion object {
         const val KEY_CLEAR = "auth_protect_clear"
         const val KEY_STOP = "auth_protect_stop"
+        const val KEY_EVENTS = "auth_protect_events"
     }
 }
