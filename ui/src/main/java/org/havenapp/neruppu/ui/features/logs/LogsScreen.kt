@@ -500,6 +500,7 @@ private fun EvidenceSection(
     val selectedItems = evidence.filter { it.selectionKey() in selectedKeys }
     val photoCount = allEvidence.count { it.kind == EvidenceKind.PHOTO }
     val videoCount = allEvidence.count { it.kind == EvidenceKind.VIDEO }
+    val audioCount = allEvidence.count { it.kind == EvidenceKind.AUDIO }
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (selectedItems.isNotEmpty()) {
@@ -555,13 +556,16 @@ private fun EvidenceSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(vertical = 4.dp)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 EventTag("All (${allEvidence.size})", active = selectedFilter == "All", onClick = { onFilterChange("All") })
                 EventTag("Photos ($photoCount)", active = selectedFilter == "Photos", onClick = { onFilterChange("Photos") })
                 EventTag("Videos ($videoCount)", active = selectedFilter == "Videos", onClick = { onFilterChange("Videos") })
+                EventTag("Audio ($audioCount)", active = selectedFilter == "Audio", onClick = { onFilterChange("Audio") })
             }
         }
 
@@ -733,7 +737,7 @@ private fun EvidenceTile(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-        } else {
+        } else if (item.kind == EvidenceKind.VIDEO) {
             val thumbnail = rememberVideoThumbnail(item.uri)
             if (thumbnail != null) {
                 Image(
@@ -755,6 +759,27 @@ private fun EvidenceTile(
                     contentDescription = "Play video",
                     tint = Color.White,
                     modifier = Modifier.size(28.dp)
+                )
+            }
+        } else {
+            Icon(
+                imageVector = Icons.Default.Mic,
+                contentDescription = "Audio recording",
+                tint = NeruppuBlue,
+                modifier = Modifier.size(36.dp).align(Alignment.Center)
+            )
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .align(Alignment.Center)
+                    .background(Color(0x66000000), RoundedCornerShape(13.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = "Play audio",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -788,9 +813,9 @@ private fun EvidenceTile(
                 .background(Color(0x99000000), RoundedCornerShape(4.dp))
                 .padding(horizontal = 4.dp, vertical = 1.dp)
         )
-        if (item.kind == EvidenceKind.VIDEO) {
+        if (item.kind == EvidenceKind.VIDEO || item.kind == EvidenceKind.AUDIO) {
             Text(
-                text = "Video",
+                text = if (item.kind == EvidenceKind.VIDEO) "Video" else "Audio",
                 color = Color.White,
                 fontSize = 10.sp,
                 modifier = Modifier
@@ -907,6 +932,22 @@ private fun EvidenceViewer(
                                 isActive = page == pagerState.currentPage,
                                 modifier = Modifier.fillMaxSize()
                             )
+                            EvidenceKind.AUDIO -> Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Mic,
+                                    contentDescription = null,
+                                    tint = NeruppuBlue,
+                                    modifier = Modifier.size(72.dp)
+                                )
+                                Spacer(modifier = Modifier.height(20.dp))
+                                AudioPlayer(uriString = item.uri)
+                            }
                         }
                     }
                 }
@@ -924,7 +965,11 @@ private fun EvidenceViewer(
                     Text(
                         text = dateFormatter.format(java.util.Date.from(currentItem.timestamp)) +
                             " · " + timeFormatter.format(java.util.Date.from(currentItem.timestamp)) +
-                            if (currentItem.kind == EvidenceKind.VIDEO) " · Video" else " · Photo",
+                            when (currentItem.kind) {
+                                EvidenceKind.VIDEO -> " · Video"
+                                EvidenceKind.AUDIO -> " · Audio"
+                                else -> " · Photo"
+                            },
                         color = Color(0xFFAAAAAA),
                         style = MaterialTheme.typography.bodySmall
                     )
