@@ -265,21 +265,18 @@ fun SettingsScreen(
                     SettingRow(
                         icon = Icons.Default.Photo,
                         label = "Save photos",
-                        subLabel = "Capture a photo on selected events",
+                        subLabel = if (photoCaptureScope == PhotoCaptureScope.ALL_EVENTS) "All events" else "Motion detection only",
                         checked = savePhotos,
                         onCheckedChange = onSavePhotosToggle
                     )
-                }
-
-                if (savePhotos) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp)
-                            .background(BackgroundSecondary, RoundedCornerShape(12.dp))
-                            .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp))
-                            .padding(12.dp)
-                    ) {
+                    if (savePhotos) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(BackgroundSecondary, RoundedCornerShape(12.dp))
+                                .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp))
+                                .padding(12.dp)
+                        ) {
                         Text(
                             text = "Save photos for",
                             color = TextPrimary,
@@ -317,6 +314,7 @@ fun SettingsScreen(
                                     )
                                 }
                             }
+                        }
                         }
                     }
                 }
