@@ -568,14 +568,63 @@ fun SettingsScreen(
                     SettingRow(
                         icon = Icons.Default.Photo,
                         label = "Save photos",
-                        subLabel = if (photoCaptureScope == PhotoCaptureScope.ALL_EVENTS) "Capture a photo on every event" else "On motion event",
+                        subLabel = if (photoCaptureScope == PhotoCaptureScope.ALL_EVENTS) "All events" else "Motion detection only",
                         checked = savePhotos,
                         onCheckedChange = onSavePhotosToggle
                     )
+                if (savePhotos) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Neruppu.colors.surface, RoundedCornerShape(12.dp))
+                            .border(0.5.dp, Neruppu.colors.border, RoundedCornerShape(12.dp))
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            text = "Save photos for",
+                            color = Neruppu.colors.textPrimary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "Choose which events include a captured photo",
+                            color = Neruppu.colors.textSecondary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                PhotoCaptureScope.MOTION_ONLY to "Motion detection only",
+                                PhotoCaptureScope.ALL_EVENTS to "All events"
+                            ).forEach { (value, label) ->
+                                val selected = photoCaptureScope == value
+                                Surface(
+                                    onClick = { onPhotoCaptureScopeChange(value) },
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = if (selected) Neruppu.colors.orange else Color.Transparent,
+                                    border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, Neruppu.colors.border),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (selected) Neruppu.colors.onOrange else Neruppu.colors.textSecondary,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                     SettingRow(
                         icon = Icons.Default.Videocam,
                         label = "Save videos",
-                        subLabel = if (preRollEnabled) "${videoDurationSeconds} s after trigger · pre-record adds 2 s before" else "${videoDurationSeconds} s clip with sound on motion event",
+                        subLabel = if (preRollEnabled) "${VideoDuration.label(videoDurationSeconds)} video clip · pre-record adds 2 s before" else "${VideoDuration.label(videoDurationSeconds)} video clip with sound",
                         checked = saveVideos,
                         onCheckedChange = onSaveVideosToggle
                     )
@@ -682,56 +731,6 @@ fun SettingsScreen(
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     modifier = Modifier.padding(vertical = 8.dp)
                                 )
-                            }
-                        }
-                    }
-                }
-
-                if (savePhotos) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp)
-                            .background(Neruppu.colors.surface, RoundedCornerShape(12.dp))
-                            .border(0.5.dp, Neruppu.colors.border, RoundedCornerShape(12.dp))
-                            .padding(12.dp)
-                    ) {
-                        Text(
-                            text = "Save photos for",
-                            color = Neruppu.colors.textPrimary,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = "Choose which events include a captured photo",
-                            color = Neruppu.colors.textSecondary,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(
-                                PhotoCaptureScope.MOTION_ONLY to "Motion detection only",
-                                PhotoCaptureScope.ALL_EVENTS to "All events"
-                            ).forEach { (value, label) ->
-                                val selected = photoCaptureScope == value
-                                Surface(
-                                    onClick = { onPhotoCaptureScopeChange(value) },
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = if (selected) Neruppu.colors.orange else Color.Transparent,
-                                    border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, Neruppu.colors.border),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        text = label,
-                                        color = if (selected) Neruppu.colors.onOrange else Neruppu.colors.textSecondary,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                        modifier = Modifier.padding(vertical = 8.dp)
-                                    )
-                                }
                             }
                         }
                     }
