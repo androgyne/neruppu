@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
@@ -101,6 +102,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
@@ -1145,13 +1147,15 @@ fun SettingsScreen(
                 label = "New password",
                 value = setupNewPassword,
                 onValueChange = { setupNewPassword = it },
-                isPassword = true
+                isPassword = true,
+                digitsOnly = true
             ),
             PasswordField(
                 label = "Confirm password",
                 value = setupConfirmPassword,
                 onValueChange = { setupConfirmPassword = it },
-                isPassword = true
+                isPassword = true,
+                digitsOnly = true
             )
         ),
         confirmText = "Set password",
@@ -1184,13 +1188,15 @@ fun SettingsScreen(
                 label = "New password",
                 value = changeNewPassword,
                 onValueChange = { changeNewPassword = it },
-                isPassword = true
+                isPassword = true,
+                digitsOnly = true
             ),
             PasswordField(
                 label = "Confirm password",
                 value = changeConfirmPassword,
                 onValueChange = { changeConfirmPassword = it },
-                isPassword = true
+                isPassword = true,
+                digitsOnly = true
             )
         ),
         confirmText = "Change password",
@@ -1361,7 +1367,8 @@ data class PasswordField(
     val label: String,
     val value: String,
     val onValueChange: (String) -> Unit,
-    val isPassword: Boolean = true
+    val isPassword: Boolean = true,
+    val digitsOnly: Boolean = false
 )
 
 @Composable
@@ -1370,9 +1377,14 @@ private fun PasswordFieldInput(field: PasswordField) {
 
     OutlinedTextField(
         value = field.value,
-        onValueChange = field.onValueChange,
+        onValueChange = { newValue ->
+            field.onValueChange(if (field.digitsOnly) newValue.filter(Char::isDigit) else newValue)
+        },
         label = { Text(field.label, color = Neruppu.colors.textSecondary) },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (field.digitsOnly) KeyboardType.NumberPassword else KeyboardType.Password
+        ),
         visualTransformation = if (field.isPassword && !passwordVisible) {
             PasswordVisualTransformation()
         } else {
