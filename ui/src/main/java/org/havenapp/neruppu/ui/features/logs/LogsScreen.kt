@@ -104,6 +104,8 @@ fun LogsScreen(
     val pagingItems = viewModel.events.collectAsLazyPagingItems()
     val selectedFilter by viewModel.filter.collectAsState()
     val deleteState by viewModel.deleteState.collectAsState()
+    val clearingProtected = viewModel.isClearingProtected()
+    val hasDeleteCode = viewModel.hasDeleteCode()
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
@@ -164,6 +166,8 @@ fun LogsScreen(
 
             if (showDeleteDialog) {
                 DeleteConfirmationDialog(
+                    protectionEnabled = clearingProtected,
+                    hasCode = hasDeleteCode,
                     onConfirm = {
                         onRequestDelete()
                         showDeleteDialog = false
@@ -611,7 +615,9 @@ fun formatTime(ms: Int): String {
 @Composable
 fun DeleteConfirmationDialog(
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    protectionEnabled: Boolean = false,
+    hasCode: Boolean = false
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -630,7 +636,7 @@ fun DeleteConfirmationDialog(
                     color = TextSecondary
                 )
                 Text(
-                    "If protection is enabled, you will be asked to verify your identity before anything is removed.",
+                    deletionProtectionMessage(protectionEnabled, hasCode),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextPrimary
                 )
@@ -653,6 +659,12 @@ fun DeleteConfirmationDialog(
         containerColor = Color.White,
         shape = RoundedCornerShape(16.dp)
     )
+}
+
+private fun deletionProtectionMessage(protectionEnabled: Boolean, hasCode: Boolean): String = when {
+    protectionEnabled -> "You will be asked to verify your fingerprint or your code before anything is deleted."
+    hasCode -> "Authentication protection is off for clearing. You can enable it in Settings → Security → Authentication."
+    else -> "You can protect this action with authentication in Settings → Security → Authentication."
 }
 
 @Composable

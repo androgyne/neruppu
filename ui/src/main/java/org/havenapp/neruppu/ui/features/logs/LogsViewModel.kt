@@ -53,6 +53,10 @@ class LogsViewModel @Inject constructor(
         _filter.value = filter
     }
 
+    fun isClearingProtected(): Boolean = clearEventsWithPasswordUseCase.isClearingProtected()
+
+    fun hasDeleteCode(): Boolean = hasDeletePasswordUseCase.execute()
+
     fun requestDelete() {
         if (clearEventsWithPasswordUseCase.isClearingProtected()) {
             _deleteState.value = LogsDeleteUiState(showBiometricPrompt = true, deleteMessage = null)

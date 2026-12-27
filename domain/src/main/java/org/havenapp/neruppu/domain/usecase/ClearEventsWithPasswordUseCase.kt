@@ -33,6 +33,10 @@ class ClearEventsWithPasswordUseCase @Inject constructor(
         return hasCode && runCatching { authProtectionRepository.protectClearing }.getOrDefault(true)
     }
 
+    fun verifyCode(password: String): Boolean = runCatching {
+        deletePasswordRepository.verifyPassword(password)
+    }.getOrDefault(false)
+
     suspend fun execute(password: String): ClearEventsResult {
         if (!isClearingProtected()) {
             return clearEvents()
