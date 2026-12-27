@@ -43,12 +43,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.camera.core.Preview as CameraPreview
 import org.havenapp.neruppu.core.ui.theme.*
 import org.havenapp.neruppu.domain.model.SensorCapabilities
 import org.havenapp.neruppu.domain.model.SensorType
 import org.havenapp.neruppu.domain.util.SensorSensitivity
 import org.havenapp.neruppu.ui.R
 import org.havenapp.neruppu.ui.components.BigButton
+import org.havenapp.neruppu.ui.components.CameraPreviewBox
 import org.havenapp.neruppu.ui.components.SensorCard
 import kotlin.math.roundToInt
 
@@ -84,13 +86,19 @@ fun DashboardScreen(
     soundEnabled: Boolean = true,
     lightEnabled: Boolean = true,
     isDarkTheme: Boolean = false,
-    onToggleTheme: () -> Unit = {}
+    onToggleTheme: () -> Unit = {},
+    cameraLensLabel: String = "",
+    onCameraPreviewProviderChanged: (CameraPreview.SurfaceProvider?) -> Unit = {}
 ) {
     val showMotion = capabilities.hasCamera && motionEnabled
     val showAudio = capabilities.hasMicrophone && soundEnabled
     val showLight = capabilities.hasLight && lightEnabled
     val showAccelerometer = capabilities.hasAccelerometer
     val lightRatio = if (lightThresholdLux > 0f) lightDeltaLux / lightThresholdLux else 0f
+    var showCameraPreview by remember { mutableStateOf(false) }
+    LaunchedEffect(isMonitoring) {
+        if (!isMonitoring) showCameraPreview = false
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -101,7 +109,12 @@ fun DashboardScreen(
                 .fillMaxSize()
         ) {
             // Status Bar & Topbar
-            DashboardTopbar(isDarkTheme = isDarkTheme, onToggleTheme = onToggleTheme)
+            DashboardTopbar(
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = onToggleTheme,
+                isMonitoring = isMonitoring,
+                onCameraClick = { showCameraPreview = true }
+            )
 
             // Shield Hero Section
             ShieldHero(
@@ -189,15 +202,68 @@ fun DashboardScreen(
                 )
             }
         }
+
+        if (showCameraPreview && isMonitoring) {
+            CameraPreviewDialog(
+                lensLabel = cameraLensLabel,
+                onDismiss = { showCameraPreview = false },
+                onProvider = onCameraPreviewProviderChanged
+            )
+        }
     }
 }
 
-
+@Composable
+private fun CameraPreviewDialog(
+    lensLabel: String,
+    onDismiss: () -> Unit,
+    onProvider: (CameraPreview.SurfaceProvider?) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Neruppu.colors.surfaceElevated,
+        shape = RoundedCornerShape(18.dp),
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Camera preview",
+                    color = Neruppu.colors.textPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (lensLabel.isNotBlank()) {
+                    Text(
+                        text = lensLabel,
+                        color = Neruppu.colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        },
+        text = {
+            CameraPreviewBox(
+                onProvider = onProvider,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.Black)
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = Neruppu.colors.textSecondary)
+            }
+        }
+    )
+}
 
 @Composable
 fun DashboardTopbar(
     isDarkTheme: Boolean = false,
-    onToggleTheme: () -> Unit = {}
+    onToggleTheme: () -> Unit = {},
+    isMonitoring: Boolean = false,
+    onCameraClick: (() -> Unit)? = null
 ) {
     Column {
         // Topbar
@@ -231,12 +297,33 @@ fun DashboardTopbar(
                     letterSpacing = 0.5.sp
                 )
             }
-            IconButton(onClick = onToggleTheme) {
-                Icon(
-                    imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
-                    contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
-                    tint = Neruppu.colors.textSecondary
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (isMonitoring && onCameraClick != null) {
+                    IconButton(
+                        onClick = onCameraClick,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .background(Neruppu.colors.orange.copy(alpha = 0.14f), CircleShape)
+                            .border(1.dp, Neruppu.colors.orange.copy(alpha = 0.65f), CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CameraAlt,
+                            contentDescription = "Show camera preview",
+                            tint = Neruppu.colors.orange,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                IconButton(onClick = onToggleTheme) {
+                    Icon(
+                        imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                        contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
+                        tint = Neruppu.colors.textSecondary
+                    )
+                }
             }
         }
     }

@@ -273,6 +273,8 @@ class MainActivity : ComponentActivity() {
             )
         }
         val cameraLensOptions = remember { cameraManager.availableLensOptions() }
+        val cameraLensLabel = cameraLensOptions.firstOrNull { it.mode == cameraLensMode }?.label
+            ?: "Rear — Auto (widest available)"
         var saveVideos by remember { mutableStateOf(prefs.getBoolean("save_videos", true)) }
         var videoCaptureScope by remember {
             mutableStateOf(
@@ -463,6 +465,10 @@ class MainActivity : ComponentActivity() {
                                 isDarkTheme = effectiveDarkTheme,
                                 onToggleTheme = {
                                     onThemeModeChange(if (effectiveDarkTheme) "light" else "dark")
+                                },
+                                cameraLensLabel = cameraLensLabel,
+                                onCameraPreviewProviderChanged = { provider ->
+                                    monitoringService.value?.setCameraPreviewProvider(provider)
                                 }
                             )
                         } else {

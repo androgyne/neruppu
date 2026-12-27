@@ -107,15 +107,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.camera.core.Preview as CameraPreview
-import androidx.camera.view.PreviewView
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.delay
 import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.util.AudioCaptureScope
 import org.havenapp.neruppu.domain.util.AudioDuration
+import org.havenapp.neruppu.ui.components.CameraPreviewBox
 import org.havenapp.neruppu.domain.model.CameraLensOption
 import org.havenapp.neruppu.domain.model.SensorCapabilities
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
@@ -1471,29 +1470,6 @@ fun PasswordManagementDialog(
         },
         containerColor = Neruppu.colors.surfaceElevated,
         shape = RoundedCornerShape(16.dp)
-    )
-}
-
-@Composable
-private fun CameraPreviewBox(
-    onProvider: (CameraPreview.SurfaceProvider?) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var previewView by remember { mutableStateOf<PreviewView?>(null) }
-    LaunchedEffect(previewView) {
-        onProvider(previewView?.surfaceProvider)
-    }
-    DisposableEffect(Unit) {
-        onDispose { onProvider(null) }
-    }
-    AndroidView(
-        factory = { context ->
-            PreviewView(context).apply {
-                scaleType = PreviewView.ScaleType.FIT_CENTER
-            }.also { previewView = it }
-        },
-        update = { previewView = it },
-        modifier = modifier
     )
 }
 
