@@ -29,6 +29,7 @@ import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
 import org.havenapp.neruppu.domain.repository.DeletePasswordRepository
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
+import org.havenapp.neruppu.domain.repository.SmsAvailabilityProvider
 import org.havenapp.neruppu.domain.repository.SmsConfigRepository
 import org.havenapp.neruppu.domain.repository.TelegramConfigRepository
 import org.havenapp.neruppu.domain.transport.AlertTransport
@@ -78,6 +79,7 @@ class SettingsScreenTest {
                         telegramConfigRepository = FakeTelegramConfigRepository(),
                         matrixConfigRepository = FakeMatrixConfigRepository(),
                         alertTargetRepository = FakeAlertTargetRepository(),
+                        availabilityProvider = SettingsSmsAvailableProvider(),
                         alertTransport = FakeAlertTransport()
                     ),
                     deletePasswordViewModel = DeletePasswordSettingsViewModel(
@@ -128,6 +130,7 @@ class SettingsScreenTest {
                         telegramConfigRepository = FakeTelegramConfigRepository(),
                         matrixConfigRepository = FakeMatrixConfigRepository(),
                         alertTargetRepository = FakeAlertTargetRepository(),
+                        availabilityProvider = SettingsSmsAvailableProvider(),
                         alertTransport = FakeAlertTransport()
                     ),
                     deletePasswordViewModel = DeletePasswordSettingsViewModel(
@@ -179,4 +182,8 @@ private class FakeDeletePasswordRepository : DeletePasswordRepository {
     override fun setPassword(password: String) {}
     override fun verifyPassword(password: String): Boolean = true
     override fun removePassword(oldPassword: String): Boolean = true
+}
+
+private class SettingsSmsAvailableProvider : SmsAvailabilityProvider {
+    override fun check() = org.havenapp.neruppu.domain.model.SmsAvailability(true)
 }

@@ -28,6 +28,7 @@ import org.havenapp.neruppu.domain.di.SmsTransport
 import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
+import org.havenapp.neruppu.domain.repository.SmsAvailabilityProvider
 import org.havenapp.neruppu.domain.repository.SmsConfigRepository
 import org.havenapp.neruppu.domain.repository.TelegramConfigRepository
 import org.havenapp.neruppu.domain.transport.AlertTransport
@@ -48,6 +49,7 @@ class SmsSettingsViewModel @Inject constructor(
     private val telegramConfigRepository: TelegramConfigRepository,
     private val matrixConfigRepository: MatrixConfigRepository,
     private val alertTargetRepository: AlertTargetRepository,
+    private val availabilityProvider: SmsAvailabilityProvider,
     @SmsTransport private val alertTransport: AlertTransport
 ) : ViewModel(), IntegrationConfigActions {
 
@@ -65,12 +67,26 @@ class SmsSettingsViewModel @Inject constructor(
 
     fun isPhoneValid(value: String): Boolean = SmsPhoneNumber.isValid(SmsPhoneNumber.normalize(value))
 
+    fun availabilityError(): String? = availabilityProvider.check().let { availability ->
+        if (availability.available) null else availability.reason ?: "SMS is unavailable."
+    }
+
+    fun showAvailabilityError(reason: String) {
+        _uiState.update {
+            it.copy(permissionDenied = false, testStatus = TestStatus(false, reason))
+        }
+    }
+
     override fun saveConfig() {
         val normalized = SmsPhoneNumber.normalize(_uiState.value.phoneNumber)
         if (!SmsPhoneNumber.isValid(normalized)) {
             _uiState.update {
                 it.copy(testStatus = TestStatus(false, "Enter a valid phone number"))
             }
+            return
+        }
+        availabilityError()?.let { reason ->
+            showAvailabilityError(reason)
             return
         }
         configRepository.phoneNumber = normalized
@@ -99,6 +115,10 @@ class SmsSettingsViewModel @Inject constructor(
     }
 
     override fun testConnection() {
+        availabilityError()?.let { reason ->
+            showAvailabilityError(reason)
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, testStatus = null) }
             val result = alertTransport.testConnection()

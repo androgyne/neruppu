@@ -20,6 +20,7 @@ import org.havenapp.neruppu.domain.model.AlertPayload
 import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
+import org.havenapp.neruppu.domain.repository.SmsAvailabilityProvider
 import org.havenapp.neruppu.domain.repository.SmsConfigRepository
 import org.havenapp.neruppu.domain.repository.TelegramConfigRepository
 import org.havenapp.neruppu.domain.transport.AlertTransport
@@ -41,6 +42,7 @@ class SmsSettingsViewModelTest {
             telegramConfigRepository = telegramConfig,
             matrixConfigRepository = matrixConfig,
             alertTargetRepository = target,
+            availabilityProvider = SmsTestAvailableProvider(),
             alertTransport = SmsTestFakeAlertTransport()
         )
 
@@ -63,6 +65,7 @@ class SmsSettingsViewModelTest {
             telegramConfigRepository = SmsTestFakeTelegramConfigRepository(),
             matrixConfigRepository = SmsTestFakeMatrixConfigRepository(),
             alertTargetRepository = target,
+            availabilityProvider = SmsTestAvailableProvider(),
             alertTransport = SmsTestFakeAlertTransport()
         )
 
@@ -84,6 +87,7 @@ class SmsSettingsViewModelTest {
             telegramConfigRepository = SmsTestFakeTelegramConfigRepository(),
             matrixConfigRepository = SmsTestFakeMatrixConfigRepository(),
             alertTargetRepository = target,
+            availabilityProvider = SmsTestAvailableProvider(),
             alertTransport = SmsTestFakeAlertTransport()
         )
 
@@ -95,6 +99,32 @@ class SmsSettingsViewModelTest {
         assertEquals("", smsConfig.phoneNumber)
         assertEquals(AlertTarget.NONE, target.activeTarget)
     }
+    @Test
+    fun `TC-SMS-08 unavailable device blocks activation with reason`() {
+        val smsConfig = SmsTestFakeConfigRepository()
+        val telegramConfig = SmsTestFakeTelegramConfigRepository()
+        val matrixConfig = SmsTestFakeMatrixConfigRepository()
+        val target = SmsTestFakeAlertTargetRepository()
+        val viewModel = SmsSettingsViewModel(
+            configRepository = smsConfig,
+            telegramConfigRepository = telegramConfig,
+            matrixConfigRepository = matrixConfig,
+            alertTargetRepository = target,
+            availabilityProvider = SmsTestUnavailableProvider(),
+            alertTransport = SmsTestFakeAlertTransport()
+        )
+
+        viewModel.onPhoneNumberChange("0612345678")
+        viewModel.saveConfig()
+
+        assertEquals("No SIM card available. Insert a SIM card to send SMS.", viewModel.uiState.value.testStatus?.error)
+        assertEquals("", smsConfig.phoneNumber)
+        assertFalse(viewModel.uiState.value.isSaved)
+        assertFalse(telegramConfig.cleared)
+        assertFalse(matrixConfig.cleared)
+        assertEquals(AlertTarget.NONE, target.activeTarget)
+    }
+
 }
 
 private class SmsTestFakeConfigRepository : SmsConfigRepository {
@@ -127,8 +157,19 @@ private class SmsTestFakeAlertTargetRepository : AlertTargetRepository {
     override fun clearActiveTarget() { current = AlertTarget.NONE }
 }
 
+private class SmsTestUnavailableProvider : SmsAvailabilityProvider {
+    override fun check() = org.havenapp.neruppu.domain.model.SmsAvailability(
+        false,
+        "No SIM card available. Insert a SIM card to send SMS."
+    )
+}
+
 private class SmsTestFakeAlertTransport : AlertTransport {
     override val isConfigured: Boolean = true
     override suspend fun send(payload: AlertPayload): Result<Unit> = Result.success(Unit)
     override suspend fun testConnection(): Result<Unit> = Result.success(Unit)
+}
+
+private class SmsTestAvailableProvider : SmsAvailabilityProvider {
+    override fun check() = org.havenapp.neruppu.domain.model.SmsAvailability(true)
 }

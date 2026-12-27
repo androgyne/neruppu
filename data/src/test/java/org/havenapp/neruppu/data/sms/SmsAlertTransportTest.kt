@@ -36,7 +36,7 @@ class SmsAlertTransportTest {
         var sentTo = ""
         var sentMessage = ""
         val sender = object : SmsSender {
-            override fun send(destination: String, message: String): Result<Unit> {
+            override suspend fun send(destination: String, message: String): Result<Unit> {
                 sentTo = destination
                 sentMessage = message
                 return Result.success(Unit)
@@ -58,7 +58,7 @@ class SmsAlertTransportTest {
     fun `TC-SMS-04 test connection sends a test SMS`() = runBlocking {
         var sentMessage = ""
         val sender = object : SmsSender {
-            override fun send(destination: String, message: String): Result<Unit> {
+            override suspend fun send(destination: String, message: String): Result<Unit> {
                 sentMessage = message
                 return Result.success(Unit)
             }
@@ -67,5 +67,22 @@ class SmsAlertTransportTest {
 
         assertTrue(transport.testConnection().isSuccess)
         assertEquals("Neruppu test SMS", sentMessage)
+    }
+
+    @Test
+    fun `TC-SMS-09 failed send is reported by test connection`() = runBlocking {
+        val sender = object : SmsSender {
+            override suspend fun send(destination: String, message: String): Result<Unit> =
+                Result.failure(IllegalStateException("No SIM card available. Insert a SIM card to send SMS."))
+        }
+        val transport = SmsAlertTransport(config, sender)
+
+        val result = transport.testConnection()
+
+        assertTrue(result.isFailure)
+        assertEquals(
+            "No SIM card available. Insert a SIM card to send SMS.",
+            result.exceptionOrNull()?.message
+        )
     }
 }

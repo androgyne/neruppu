@@ -30,12 +30,14 @@ import org.havenapp.neruppu.data.telegram.TelegramAlertTransport
 import org.havenapp.neruppu.data.telegram.TelegramConfigStore
 import org.havenapp.neruppu.data.sms.AndroidSmsSender
 import org.havenapp.neruppu.data.sms.SmsAlertTransport
+import org.havenapp.neruppu.data.sms.SmsAvailabilityChecker
 import org.havenapp.neruppu.data.sms.SmsConfigStore
 import org.havenapp.neruppu.data.sms.SmsSender
 import org.havenapp.neruppu.data.storage.MediaStorageRepositoryImpl
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
 import org.havenapp.neruppu.domain.repository.TelegramConfigRepository
 import org.havenapp.neruppu.domain.repository.MediaStorageRepository
+import org.havenapp.neruppu.domain.repository.SmsAvailabilityProvider
 import org.havenapp.neruppu.domain.repository.SmsConfigRepository
 import org.havenapp.neruppu.domain.transport.AlertTransport
 import javax.inject.Singleton
@@ -69,6 +71,12 @@ abstract class TransportModule {
     abstract fun bindTelegramTransport(
         impl: TelegramAlertTransport
     ): AlertTransport
+
+    @Binds
+    @Singleton
+    abstract fun bindSmsAvailability(
+        impl: SmsAvailabilityChecker
+    ): SmsAvailabilityProvider
 
     @Binds
     @Singleton

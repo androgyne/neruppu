@@ -160,6 +160,10 @@ fun SettingsScreen(
                 smsViewModel.saveConfig()
                 return
             }
+            smsViewModel.availabilityError()?.let { reason ->
+                smsViewModel.showAvailabilityError(reason)
+                return
+            }
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
                 smsViewModel.saveConfig()
             } else {
@@ -169,6 +173,10 @@ fun SettingsScreen(
         }
 
         override fun testConnection() {
+            smsViewModel.availabilityError()?.let { reason ->
+                smsViewModel.showAvailabilityError(reason)
+                return
+            }
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
                 smsViewModel.testConnection()
             } else {
