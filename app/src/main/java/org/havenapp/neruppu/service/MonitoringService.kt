@@ -79,6 +79,8 @@ import org.havenapp.neruppu.domain.usecase.AttachAudioToEventUseCase
 import org.havenapp.neruppu.domain.util.AccelerometerMotionTracker
 import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.SensorSensitivity
+import org.havenapp.neruppu.domain.util.VideoCapturePolicy
+import org.havenapp.neruppu.domain.util.VideoCaptureScope
 import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.worker.EventNotificationWorker
 import java.io.File
@@ -213,7 +215,7 @@ class MonitoringService : LifecycleService() {
                     updatePrefValues()
                     syncHeartbeatJob(forceRestart = true)
                 }
-                "save_videos", "preroll_enabled", "video_duration_seconds", "local_notifications", "push_alerts" -> {
+                "save_videos", "save_videos_scope", "preroll_enabled", "video_duration_seconds", "local_notifications", "push_alerts" -> {
                     Log.d("MonitoringService", "Prefs changed ($key), updating values...")
                     updatePrefValues()
                     cameraManager.setPreRollActive(shouldPreRoll())
@@ -231,6 +233,7 @@ class MonitoringService : LifecycleService() {
     private var soundEnabledPref = true
     private var lightEnabledPref = false
     private var saveVideosPref = true
+    private var videoCaptureScopePref = VideoCaptureScope.DEFAULT
     private var flashOnAlertPref = false
     private var accelerometerEnabledPref = true
     private var photoCaptureScopePref = PhotoCaptureScope.DEFAULT
@@ -283,6 +286,9 @@ class MonitoringService : LifecycleService() {
         soundEnabledPref = prefs.getBoolean("sound_enabled", true)
         lightEnabledPref = prefs.getBoolean("light_enabled", false)
         saveVideosPref = prefs.getBoolean("save_videos", true)
+        videoCaptureScopePref = VideoCaptureScope.normalize(
+            prefs.getString(VideoCaptureScope.PREF_KEY, VideoCaptureScope.DEFAULT)
+        )
         flashOnAlertPref = prefs.getBoolean("flash_on_alert", false)
         accelerometerEnabledPref = prefs.getBoolean("accelerometer_enabled", true)
         preRollEnabledPref = prefs.getBoolean("preroll_enabled", false)
@@ -1323,7 +1329,7 @@ class MonitoringService : LifecycleService() {
             )
         }
 
-        if (id > 0 && type == SensorType.CAMERA_MOTION && saveVideosPref) {
+        if (id > 0 && VideoCapturePolicy.shouldCapture(type, saveVideosPref, videoCaptureScopePref)) {
             captureVideoForEvent(id, eventElapsedMs)
         }
 

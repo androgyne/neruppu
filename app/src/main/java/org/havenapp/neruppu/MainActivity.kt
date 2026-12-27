@@ -60,6 +60,7 @@ import org.havenapp.neruppu.domain.util.AudioDuration
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
 import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.PhotoCaptureScope
+import org.havenapp.neruppu.domain.util.VideoCaptureScope
 import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.service.MonitoringService
 import org.havenapp.neruppu.ui.features.dashboard.DashboardScreen
@@ -273,6 +274,13 @@ class MainActivity : ComponentActivity() {
         }
         val cameraLensOptions = remember { cameraManager.availableLensOptions() }
         var saveVideos by remember { mutableStateOf(prefs.getBoolean("save_videos", true)) }
+        var videoCaptureScope by remember {
+            mutableStateOf(
+                VideoCaptureScope.normalize(
+                    prefs.getString(VideoCaptureScope.PREF_KEY, VideoCaptureScope.DEFAULT)
+                )
+            )
+        }
         var preRollEnabled by remember { mutableStateOf(prefs.getBoolean("preroll_enabled", false)) }
         var flashOnAlert by remember { mutableStateOf(prefs.getBoolean("flash_on_alert", false)) }
         var accelerometerEnabled by remember { mutableStateOf(prefs.getBoolean("accelerometer_enabled", true)) }
@@ -636,6 +644,11 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             storageUsedBytes = storageUsedBytes,
+                            videoCaptureScope = videoCaptureScope,
+                            onVideoCaptureScopeChange = { scope ->
+                                videoCaptureScope = VideoCaptureScope.normalize(scope)
+                                prefs.edit().putString(VideoCaptureScope.PREF_KEY, videoCaptureScope).apply()
+                            },
                             videoDurationSeconds = videoDurationSeconds,
                             onVideoDurationChange = { seconds ->
                                 val sanitized = VideoDuration.sanitize(seconds)

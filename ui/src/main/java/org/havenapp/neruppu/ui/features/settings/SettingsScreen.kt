@@ -119,6 +119,7 @@ import org.havenapp.neruppu.domain.model.SensorCapabilities
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
 import org.havenapp.neruppu.domain.util.PhotoCaptureScope
 import org.havenapp.neruppu.domain.util.MediaStorageLimit
+import org.havenapp.neruppu.domain.util.VideoCaptureScope
 import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.domain.util.SensorSensitivity
 import org.havenapp.neruppu.ui.components.ScreenHeader
@@ -160,6 +161,8 @@ fun SettingsScreen(
     onCameraLensModeChange: (String) -> Unit = {},
     saveVideos: Boolean = true,
     onSaveVideosToggle: (Boolean) -> Unit = {},
+    videoCaptureScope: String = VideoCaptureScope.MOTION_ONLY,
+    onVideoCaptureScopeChange: (String) -> Unit = {},
     videoDurationSeconds: Int = VideoDuration.DEFAULT_SECONDS,
     onVideoDurationChange: (Int) -> Unit = {},
     preRollEnabled: Boolean = false,
@@ -742,14 +745,19 @@ fun SettingsScreen(
                     SettingRow(
                         icon = Icons.Default.Videocam,
                         label = "Save videos",
-                        subLabel = if (preRollEnabled) "${VideoDuration.label(videoDurationSeconds)} video clip · pre-record adds 2 s before" else "${VideoDuration.label(videoDurationSeconds)} video clip with sound",
+                        subLabel = when {
+                            !saveVideos -> "Save videos off"
+                            preRollEnabled -> "${VideoDuration.label(videoDurationSeconds)} video clip · ${if (videoCaptureScope == VideoCaptureScope.ALL_SENSOR_EVENTS) "all sensor events" else "motion detection only"} · pre-record adds 2 s before"
+                            videoCaptureScope == VideoCaptureScope.ALL_SENSOR_EVENTS ->
+                                "${VideoDuration.label(videoDurationSeconds)} video clip · all sensor events"
+                            else -> "${VideoDuration.label(videoDurationSeconds)} video clip · motion detection only"
+                        },
                         checked = saveVideos,
                         onCheckedChange = onSaveVideosToggle
                     )
                 }
 
                 if (saveVideos) {
-                    Spacer(modifier = Modifier.height(6.dp))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -757,29 +765,63 @@ fun SettingsScreen(
                             .border(0.5.dp, Neruppu.colors.border, RoundedCornerShape(12.dp))
                             .padding(12.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.Videocam,
-                                contentDescription = null,
-                                tint = Neruppu.colors.textSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Video clip length",
-                                    color = Neruppu.colors.textPrimary,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = "Estimated size: ${VideoDuration.estimatedSizeLabel(videoDurationSeconds)}",
-                                    color = Neruppu.colors.textSecondary,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                        Text(
+                            text = "Save videos for",
+                            color = Neruppu.colors.textPrimary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "Choose which events record a video clip",
+                            color = Neruppu.colors.textSecondary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                VideoCaptureScope.MOTION_ONLY to "Motion detection only",
+                                VideoCaptureScope.ALL_SENSOR_EVENTS to "All sensor events"
+                            ).forEach { (value, label) ->
+                                val selected = videoCaptureScope == value
+                                Surface(
+                                    onClick = { onVideoCaptureScopeChange(value) },
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = if (selected) Neruppu.colors.orange else Color.Transparent,
+                                    border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, Neruppu.colors.border),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (selected) Neruppu.colors.onOrange else Neruppu.colors.textSecondary,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                }
                             }
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Video clip length",
+                                color = Neruppu.colors.textPrimary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Estimated size: ${VideoDuration.estimatedSizeLabel(videoDurationSeconds)}",
+                                color = Neruppu.colors.textSecondary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
