@@ -28,6 +28,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -152,7 +153,16 @@ class MainActivity : ComponentActivity() {
         checkAndRequestPermissions()
 
         setContent {
-            NeruppuTheme {
+            val prefs = getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
+            var themeMode by remember {
+                mutableStateOf(prefs.getString("theme_mode", "system") ?: "system")
+            }
+            val darkTheme = when (themeMode) {
+                "dark" -> true
+                "light" -> false
+                else -> isSystemInDarkTheme()
+            }
+            NeruppuTheme(darkTheme = darkTheme) {
                 if (!hasPermissions) {
                     PermissionScreen(
                         onPermissionsGranted = {
@@ -169,14 +179,23 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 } else {
-                    MainAppScreen()
+                    MainAppScreen(
+                        themeMode = themeMode,
+                        onThemeModeChange = { mode ->
+                            themeMode = mode
+                            prefs.edit().putString("theme_mode", mode).apply()
+                        }
+                    )
                 }
             }
         }
     }
 
     @Composable
-    private fun MainAppScreen() {
+    private fun MainAppScreen(
+        themeMode: String = "system",
+        onThemeModeChange: (String) -> Unit = {}
+    ) {
         var selectedTab by remember { mutableIntStateOf(0) }
         val logsViewModel: LogsViewModel = hiltViewModel()
 
@@ -332,7 +351,9 @@ class MainActivity : ComponentActivity() {
                             onSavePhotosToggle = {
                                 savePhotos = it
                                 prefs.edit().putBoolean("save_photos", it).apply()
-                            }
+                            },
+                            themeMode = themeMode,
+                            onThemeModeChange = onThemeModeChange
                         )
                     }
                 }

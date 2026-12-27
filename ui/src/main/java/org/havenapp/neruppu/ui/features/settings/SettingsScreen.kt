@@ -18,6 +18,7 @@
 package org.havenapp.neruppu.ui.features.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -102,6 +103,8 @@ fun SettingsScreen(
     onPushAlertsToggle: (Boolean) -> Unit,
     savePhotos: Boolean,
     onSavePhotosToggle: (Boolean) -> Unit,
+    themeMode: String = "system",
+    onThemeModeChange: (String) -> Unit = {},
     telegramViewModel: TelegramSettingsViewModel = hiltViewModel(),
     matrixViewModel: MatrixSettingsViewModel = hiltViewModel(),
     deletePasswordViewModel: DeletePasswordSettingsViewModel = hiltViewModel()
@@ -257,6 +260,56 @@ fun SettingsScreen(
                         checked = savePhotos,
                         onCheckedChange = onSavePhotosToggle
                     )
+                }
+
+                SectionTitle("Appearance")
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Neruppu.colors.surface, RoundedCornerShape(12.dp))
+                        .border(0.5.dp, Neruppu.colors.border, RoundedCornerShape(12.dp))
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = "Theme",
+                        color = Neruppu.colors.textPrimary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = "Follows your phone until you choose Light or Dark.",
+                        color = Neruppu.colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    val effectiveDark = when (themeMode) {
+                        "dark" -> true
+                        "light" -> false
+                        else -> isSystemInDarkTheme()
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("light" to "Light", "dark" to "Dark").forEach { (value, label) ->
+                            val selected = (value == "dark") == effectiveDark
+                            Surface(
+                                onClick = { onThemeModeChange(value) },
+                                shape = RoundedCornerShape(18.dp),
+                                color = if (selected) Neruppu.colors.orange else Color.Transparent,
+                                border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, Neruppu.colors.border),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (selected) Neruppu.colors.onOrange else Neruppu.colors.textSecondary,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
                 }
 
                 SectionTitle("Log deletion")
