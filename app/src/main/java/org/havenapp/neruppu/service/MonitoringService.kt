@@ -57,6 +57,8 @@ import org.havenapp.neruppu.domain.repository.MediaUploadRepository
 import org.havenapp.neruppu.domain.repository.SensorRepository
 import org.havenapp.neruppu.domain.usecase.HandleSensorEventUseCase
 import org.havenapp.neruppu.domain.usecase.AttachAudioToEventUseCase
+import org.havenapp.neruppu.domain.util.VideoCapturePolicy
+import org.havenapp.neruppu.domain.util.VideoCaptureScope
 import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.worker.EventNotificationWorker
 import java.io.File
@@ -144,7 +146,7 @@ class MonitoringService : LifecycleService() {
                     updatePrefValues()
                     if (key == "audio_threshold") startMicrophoneMonitoring()
                 }
-                "save_videos", "video_duration_seconds" -> {
+                "save_videos", "save_videos_scope", "video_duration_seconds", "local_notifications", "push_alerts" -> {
                     Log.d("MonitoringService", "Prefs changed ($key), updating values...")
                     updatePrefValues()
                 }
@@ -154,6 +156,8 @@ class MonitoringService : LifecycleService() {
 
     private var savePhotosPref = true
     private var saveVideosPref = true
+    private var videoCaptureScopePref = VideoCaptureScope.DEFAULT
+    private var localNotificationsEnabledPref = true
     private var videoDurationSecondsPref = VideoDuration.DEFAULT_SECONDS
     private var sensitivityPref = 15f
     private var useFrontCameraPref = false
@@ -165,6 +169,13 @@ class MonitoringService : LifecycleService() {
         val prefs = getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
         savePhotosPref = prefs.getBoolean("save_photos", true)
         saveVideosPref = prefs.getBoolean("save_videos", true)
+        videoCaptureScopePref = VideoCaptureScope.normalize(
+            prefs.getString(VideoCaptureScope.PREF_KEY, VideoCaptureScope.DEFAULT)
+        )
+        localNotificationsEnabledPref = prefs.getBoolean(
+            "local_notifications",
+            prefs.getBoolean("push_alerts", true)
+        )
         videoDurationSecondsPref = VideoDuration.sanitize(
             prefs.getInt("video_duration_seconds", VideoDuration.DEFAULT_SECONDS)
         )
@@ -677,7 +688,7 @@ class MonitoringService : LifecycleService() {
             notificationWork
         )
 
-        if (id > 0 && type == SensorType.CAMERA_MOTION && saveVideosPref) {
+        if (id > 0 && VideoCapturePolicy.shouldCapture(type, saveVideosPref, videoCaptureScopePref)) {
             captureVideoForEvent(id)
         }
 

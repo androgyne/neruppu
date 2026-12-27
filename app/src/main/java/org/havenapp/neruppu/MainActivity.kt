@@ -49,6 +49,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.havenapp.neruppu.core.ui.theme.BackgroundSecondary
+import org.havenapp.neruppu.domain.util.VideoCaptureScope
 import org.havenapp.neruppu.core.ui.theme.NeruppuOrange
 import org.havenapp.neruppu.core.ui.theme.NeruppuTheme
 import org.havenapp.neruppu.core.ui.theme.TextPrimary
@@ -207,6 +208,13 @@ class MainActivity : ComponentActivity() {
             mutableStateOf(
                 VideoDuration.sanitize(
                     prefs.getInt("video_duration_seconds", VideoDuration.DEFAULT_SECONDS)
+                )
+            )
+        }
+        var videoCaptureScope by remember {
+            mutableStateOf(
+                VideoCaptureScope.normalize(
+                    prefs.getString(VideoCaptureScope.PREF_KEY, VideoCaptureScope.DEFAULT)
                 )
             )
         }
@@ -394,6 +402,11 @@ class MainActivity : ComponentActivity() {
                             onSaveVideosToggle = {
                                 saveVideos = it
                                 prefs.edit().putBoolean("save_videos", it).apply()
+                            },
+                            videoCaptureScope = videoCaptureScope,
+                            onVideoCaptureScopeChange = { scope ->
+                                videoCaptureScope = VideoCaptureScope.normalize(scope)
+                                prefs.edit().putString(VideoCaptureScope.PREF_KEY, videoCaptureScope).apply()
                             },
                             videoDurationSeconds = videoDurationSeconds,
                             onVideoDurationChange = { seconds ->
