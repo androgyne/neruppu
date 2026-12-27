@@ -30,6 +30,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -176,7 +177,16 @@ class MainActivity : ComponentActivity() {
         checkAndRequestPermissions()
 
         setContent {
-            NeruppuTheme {
+            val prefs = getSharedPreferences("neruppu_prefs", MODE_PRIVATE)
+            var themeMode by remember {
+                mutableStateOf(prefs.getString("theme_mode", "system") ?: "system")
+            }
+            val darkTheme = when (themeMode) {
+                "dark" -> true
+                "light" -> false
+                else -> isSystemInDarkTheme()
+            }
+            NeruppuTheme(darkTheme = darkTheme) {
                 if (!hasPermissions) {
                     PermissionScreen(
                         onPermissionsGranted = {
@@ -193,14 +203,23 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 } else {
-                    MainAppScreen()
+                    MainAppScreen(
+                        themeMode = themeMode,
+                        onThemeModeChange = { mode ->
+                            themeMode = mode
+                            prefs.edit().putString("theme_mode", mode).apply()
+                        }
+                    )
                 }
             }
         }
     }
 
     @Composable
-    private fun MainAppScreen() {
+    private fun MainAppScreen(
+        themeMode: String = "system",
+        onThemeModeChange: (String) -> Unit = {}
+    ) {
         var selectedTab by remember { mutableIntStateOf(0) }
         var calibrationActive by remember { mutableStateOf(false) }
         val logsViewModel: LogsViewModel = hiltViewModel()
@@ -395,6 +414,11 @@ class MainActivity : ComponentActivity() {
                             val cooldownRemainingSeconds by service.cooldownRemainingSeconds.collectAsState()
                             val cooldownSource by service.cooldownSource.collectAsState()
 
+                            val effectiveDarkTheme = when (themeMode) {
+                                "dark" -> true
+                                "light" -> false
+                                else -> isSystemInDarkTheme()
+                            }
                             DashboardScreen(
                                 isMonitoring = isMonitoring,
                                 motionLevel = motionLevel,
@@ -427,7 +451,11 @@ class MainActivity : ComponentActivity() {
                                 capabilities = sensorCapabilities,
                                 motionEnabled = motionEnabled,
                                 soundEnabled = soundEnabled,
-                                lightEnabled = lightEnabled
+                                lightEnabled = lightEnabled,
+                                isDarkTheme = effectiveDarkTheme,
+                                onToggleTheme = {
+                                    onThemeModeChange(if (effectiveDarkTheme) "light" else "dark")
+                                }
                             )
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

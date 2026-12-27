@@ -82,7 +82,9 @@ fun DashboardScreen(
     capabilities: SensorCapabilities = SensorCapabilities(),
     motionEnabled: Boolean = true,
     soundEnabled: Boolean = true,
-    lightEnabled: Boolean = true
+    lightEnabled: Boolean = true,
+    isDarkTheme: Boolean = false,
+    onToggleTheme: () -> Unit = {}
 ) {
     val showMotion = capabilities.hasCamera && motionEnabled
     val showAudio = capabilities.hasMicrophone && soundEnabled
@@ -99,7 +101,7 @@ fun DashboardScreen(
                 .fillMaxSize()
         ) {
             // Status Bar & Topbar
-            DashboardTopbar()
+            DashboardTopbar(isDarkTheme = isDarkTheme, onToggleTheme = onToggleTheme)
 
             // Shield Hero Section
             ShieldHero(
@@ -193,7 +195,10 @@ fun DashboardScreen(
 
 
 @Composable
-fun DashboardTopbar() {
+fun DashboardTopbar(
+    isDarkTheme: Boolean = false,
+    onToggleTheme: () -> Unit = {}
+) {
     Column {
         // Topbar
         Row(
@@ -224,6 +229,13 @@ fun DashboardTopbar() {
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp
+                )
+            }
+            IconButton(onClick = onToggleTheme) {
+                Icon(
+                    imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                    contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
+                    tint = Neruppu.colors.textSecondary
                 )
             }
         }
