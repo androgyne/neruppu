@@ -72,6 +72,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
 import androidx.core.content.FileProvider
 import androidx.paging.LoadState
 import androidx.paging.PagingData
@@ -85,6 +86,7 @@ import org.havenapp.neruppu.domain.model.Event
 import org.havenapp.neruppu.domain.model.SensorType
 import org.havenapp.neruppu.domain.model.UploadStatus
 import org.havenapp.neruppu.ui.R
+import org.havenapp.neruppu.ui.security.BiometricAuth
 import org.havenapp.neruppu.ui.components.ScreenHeader
 import java.io.File
 import java.time.Instant
@@ -103,6 +105,27 @@ fun LogsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
+    val context = LocalContext.current
+
+    LaunchedEffect(deleteState.showBiometricPrompt) {
+        if (!deleteState.showBiometricPrompt) return@LaunchedEffect
+        val activity = context as? FragmentActivity
+        if (activity != null && BiometricAuth.isAvailable(context)) {
+            BiometricAuth.authenticate(
+                activity = activity,
+                title = "Verify to clear events",
+                subtitle = "Confirm your fingerprint to clear events and media"
+            ) { result ->
+                when (result) {
+                    BiometricAuth.Result.Authenticated -> viewModel.clearLogsAfterAuth()
+                    BiometricAuth.Result.UseCode -> viewModel.fallbackToPasswordDialog()
+                    BiometricAuth.Result.Cancelled -> viewModel.cancelBiometricAuth()
+                }
+            }
+        } else {
+            viewModel.fallbackToPasswordDialog()
+        }
+    }
 
     LaunchedEffect(deleteState.deleteMessage) {
         val message = deleteState.deleteMessage ?: return@LaunchedEffect
@@ -605,7 +628,7 @@ fun DeleteConfirmationDialog(
                     color = TextSecondary
                 )
                 Text(
-                    "If a delete password is set, it must be verified before anything is removed.",
+                    "If protection is enabled, you will be asked to verify your identity before anything is removed.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextPrimary
                 )
@@ -642,7 +665,7 @@ fun DeletePasswordDialog(
         onDismissRequest = if (isLoading) { {} } else onDismiss,
         title = {
             Text(
-                "Verify delete password",
+                "Verify code",
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary
             )
@@ -650,14 +673,14 @@ fun DeletePasswordDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Enter the delete password to remove all events and media files.",
+                    "Enter your code to remove all events and media files.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
                 OutlinedTextField(
                     value = password,
                     onValueChange = onPasswordChange,
-                    label = { Text("Delete password", color = TextSecondary) },
+                    label = { Text("Code", color = TextSecondary) },
                     singleLine = true,
                     enabled = !isLoading,
                     visualTransformation = PasswordVisualTransformation(),

@@ -40,6 +40,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.Mic
@@ -66,6 +72,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,6 +85,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -274,11 +283,15 @@ fun SettingsScreen(
                 }
 
                 SectionTitle("Log deletion")
-                DeletePasswordManagementRow(
-                    hasPassword = deletePasswordUiState.hasPassword,
-                    onSetClick = { showSetupPasswordDialog = true },
-                    onChangeClick = { showChangePasswordDialog = true },
-                    onRemoveClick = { showRemovePasswordDialog = true }
+                AuthenticationSection(
+                    hasCode = deletePasswordUiState.hasPassword,
+                    protectClearing = deletePasswordUiState.protectClearing,
+                    protectStopping = deletePasswordUiState.protectStopping,
+                    onSetCode = { showSetupPasswordDialog = true },
+                    onChangeCode = { showChangePasswordDialog = true },
+                    onRemoveCode = { showRemovePasswordDialog = true },
+                    onProtectClearingChange = deletePasswordViewModel::setProtectClearing,
+                    onProtectStoppingChange = deletePasswordViewModel::setProtectStopping
                 )
 
                 SectionTitle("Integrations")
@@ -301,25 +314,25 @@ fun SettingsScreen(
     }
 
     PasswordManagementDialog(
-        title = "Set delete password",
-        description = "This password is required every time logs and media are cleared.",
+        title = "Set code",
+        description = "Use a numeric code to prevent unauthorized access.",
         fields = listOf(
             PasswordField(
-                label = "New password",
+                label = "New code",
                 value = setupNewPassword,
                 onValueChange = { setupNewPassword = it },
                 isPassword = true,
                 digitsOnly = true
             ),
             PasswordField(
-                label = "Confirm password",
+                label = "Confirm code",
                 value = setupConfirmPassword,
                 onValueChange = { setupConfirmPassword = it },
                 isPassword = true,
                 digitsOnly = true
             )
         ),
-        confirmText = "Set password",
+        confirmText = "Set code",
         isVisible = showSetupPasswordDialog,
         onConfirm = {
             deletePasswordViewModel.setPassword(setupNewPassword, setupConfirmPassword) {
@@ -336,31 +349,31 @@ fun SettingsScreen(
     )
 
     PasswordManagementDialog(
-        title = "Change delete password",
-        description = "Enter the current password, then set the new password.",
+        title = "Change code",
+        description = "Enter your current code, then choose a new one.",
         fields = listOf(
             PasswordField(
-                label = "Current password",
+                label = "Current code",
                 value = changeCurrentPassword,
                 onValueChange = { changeCurrentPassword = it },
                 isPassword = true
             ),
             PasswordField(
-                label = "New password",
+                label = "New code",
                 value = changeNewPassword,
                 onValueChange = { changeNewPassword = it },
                 isPassword = true,
                 digitsOnly = true
             ),
             PasswordField(
-                label = "Confirm password",
+                label = "Confirm code",
                 value = changeConfirmPassword,
                 onValueChange = { changeConfirmPassword = it },
                 isPassword = true,
                 digitsOnly = true
             )
         ),
-        confirmText = "Change password",
+        confirmText = "Change code",
         isVisible = showChangePasswordDialog,
         onConfirm = {
             deletePasswordViewModel.changePassword(changeCurrentPassword, changeNewPassword, changeConfirmPassword) {
@@ -379,17 +392,17 @@ fun SettingsScreen(
     )
 
     PasswordManagementDialog(
-        title = "Remove delete password",
-        description = "Removing this password will allow logs and media to be cleared without entering a password.",
+        title = "Remove code",
+        description = "Removing your code will turn off clearing and stopping protection.",
         fields = listOf(
             PasswordField(
-                label = "Current password",
+                label = "Current code",
                 value = removeCurrentPassword,
                 onValueChange = { removeCurrentPassword = it },
                 isPassword = true
             )
         ),
-        confirmText = "Remove password",
+        confirmText = "Remove code",
         isVisible = showRemovePasswordDialog,
         onConfirm = {
             deletePasswordViewModel.removePassword(removeCurrentPassword) {
@@ -422,6 +435,249 @@ fun SettingsScreen(
         fields = matrixFields,
         descriptionText = "Provide Matrix credentials to receive real-time alerts on other devices."
     )
+}
+
+@Composable
+fun AuthenticationSection(
+    hasCode: Boolean,
+    protectClearing: Boolean,
+    protectStopping: Boolean,
+    onSetCode: () -> Unit,
+    onChangeCode: () -> Unit,
+    onRemoveCode: () -> Unit,
+    onProtectClearingChange: (Boolean) -> Unit,
+    onProtectStoppingChange: (Boolean) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val summary = when {
+        !hasCode -> "Prevent unauthorized access with a code"
+        protectClearing && protectStopping -> "Protects clearing and stopping"
+        protectClearing -> "Protects clearing logs and media"
+        protectStopping -> "Protects stopping guarding"
+        else -> "Code set · No protection"
+    }
+
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .background(BackgroundSecondary, RoundedCornerShape(12.dp))
+                .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp))
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.Lock,
+                contentDescription = null,
+                tint = if (hasCode) NeruppuGreen else TextSecondary,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "Authentication",
+                    color = TextPrimary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    summary,
+                    color = TextSecondary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Icon(
+                if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = if (expanded) "Collapse authentication" else "Expand authentication",
+                tint = TextSecondary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+
+        if (expanded) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(BackgroundSecondary, RoundedCornerShape(12.dp))
+                    .border(0.5.dp, BorderTertiary, RoundedCornerShape(12.dp))
+                    .padding(12.dp)
+            ) {
+                Text(
+                    "USE FOR",
+                    color = TextSecondary,
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.1.sp,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                AuthScopeRow(
+                    icon = Icons.Default.DeleteSweep,
+                    title = "Clearing logs and media",
+                    hint = "Prevent unauthorized clearing of logs and media",
+                    checked = protectClearing,
+                    enabled = hasCode,
+                    onCheckedChange = onProtectClearingChange
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(0.5.dp)
+                        .background(BorderTertiary)
+                )
+                AuthScopeRow(
+                    icon = Icons.Default.Stop,
+                    title = "Stopping guarding",
+                    hint = "Prevent unauthorized stopping of guarding",
+                    checked = protectStopping,
+                    enabled = hasCode,
+                    onCheckedChange = onProtectStoppingChange
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                        .height(0.5.dp)
+                        .background(BorderTertiary)
+                )
+                if (hasCode) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = TextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Code",
+                                color = TextPrimary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                "Numbers only",
+                                color = TextSecondary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onChangeCode,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = NeruppuOrange)
+                        ) {
+                            Text("Change code", fontWeight = FontWeight.SemiBold)
+                        }
+                        OutlinedButton(
+                            onClick = onRemoveCode,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = NeruppuRed),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, NeruppuRed)
+                        ) {
+                            Text("Remove code", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                } else {
+                    Button(
+                        onClick = onSetCode,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = NeruppuOrange)
+                    ) {
+                        Text("Set code", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFFFFF3EC), RoundedCornerShape(8.dp))
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        Icons.Default.Fingerprint,
+                        contentDescription = null,
+                        tint = NeruppuOrange,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        if (hasCode) {
+                            "Fingerprint is used first when available. If not, enter your code instead."
+                        } else {
+                            "Set a code first to choose what to protect. Then fingerprint is used first when available."
+                        },
+                        color = TextSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthScopeRow(
+    icon: ImageVector,
+    title: String,
+    hint: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .alpha(if (enabled) 1f else 0.55f)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = TextSecondary,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                color = TextPrimary,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                hint,
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            modifier = Modifier.scale(0.8f),
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = NeruppuOrange,
+                uncheckedThumbColor = TextSecondary,
+                uncheckedTrackColor = BackgroundSecondary,
+                uncheckedBorderColor = BorderTertiary
+            )
+        )
+    }
 }
 
 @Composable
@@ -591,7 +847,7 @@ fun PasswordManagementDialog(
                 onClick = onConfirm,
                 enabled = fields.all { it.value.isNotBlank() },
                 shape = RoundedCornerShape(8.dp),
-                colors = if (confirmText == "Remove password") {
+                colors = if (confirmText.startsWith("Remove")) {
                     ButtonDefaults.buttonColors(containerColor = NeruppuRed)
                 } else {
                     ButtonDefaults.buttonColors(containerColor = NeruppuOrange)

@@ -25,7 +25,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.provider.Settings
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -50,16 +50,30 @@ import org.havenapp.neruppu.core.ui.theme.NeruppuOrange
 import org.havenapp.neruppu.core.ui.theme.NeruppuTheme
 import org.havenapp.neruppu.core.ui.theme.TextPrimary
 import org.havenapp.neruppu.core.ui.theme.TextSecondary
+import org.havenapp.neruppu.domain.repository.AuthProtectionRepository
+import org.havenapp.neruppu.domain.repository.DeletePasswordRepository
 import org.havenapp.neruppu.service.MonitoringService
 import org.havenapp.neruppu.ui.features.dashboard.DashboardScreen
 import org.havenapp.neruppu.ui.features.logs.LogsScreen
 import org.havenapp.neruppu.ui.features.logs.LogsViewModel
 import org.havenapp.neruppu.ui.features.permission.PermissionScreen
 import org.havenapp.neruppu.ui.features.settings.SettingsScreen
+import org.havenapp.neruppu.ui.features.settings.PasswordField
+import org.havenapp.neruppu.ui.features.settings.PasswordManagementDialog
+import org.havenapp.neruppu.ui.security.BiometricAuth
+import javax.inject.Inject
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+
+    @Inject
+    lateinit var deletePasswordRepository: DeletePasswordRepository
+
+    @Inject
+    lateinit var authProtectionRepository: AuthProtectionRepository
+
+    private var stopAuthRequest by mutableIntStateOf(0)
 
     private val monitoringService = mutableStateOf<MonitoringService?>(null)
     private var isBound = false
@@ -149,9 +163,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun handleStopAuthIntent(intent: Intent?) {
+        if (intent?.action == MonitoringService.ACTION_STOP_GUARDING_AUTH) {
+            stopAuthRequest++
+            intent.action = null
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleStopAuthIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { !hasPermissions }
         super.onCreate(savedInstanceState)
+        handleStopAuthIntent(intent)
 
         checkAndRequestPermissions()
 
@@ -195,6 +223,64 @@ class MainActivity : ComponentActivity() {
         var pushAlerts by remember { mutableStateOf(prefs.getBoolean("push_alerts", true)) }
         var savePhotos by remember { mutableStateOf(prefs.getBoolean("save_photos", true)) }
         var useFrontCamera by remember { mutableStateOf(prefs.getBoolean("use_front_camera", false)) }
+
+        val stopAuthRequestToken = stopAuthRequest
+        var pendingStopAfterAuth by remember { mutableStateOf(false) }
+        var showStopCodeDialog by remember { mutableStateOf(false) }
+        var stopCode by remember { mutableStateOf("") }
+
+        val performVerifiedStop: () -> Unit = {
+            val currentService = monitoringService.value
+            if (currentService != null) {
+                if (currentService.isMonitoring.value) currentService.toggleMonitoring()
+            } else {
+                pendingStopAfterAuth = true
+            }
+        }
+
+        val requestStopAuthentication: () -> Unit = {
+            val protected = deletePasswordRepository.hasPassword() &&
+                authProtectionRepository.protectStopping
+            if (!protected) {
+                performVerifiedStop()
+            } else {
+                val activity = context as? FragmentActivity
+                if (activity != null && BiometricAuth.isAvailable(context)) {
+                    BiometricAuth.authenticate(
+                        activity = activity,
+                        title = "Verify to stop guarding",
+                        subtitle = "Confirm your fingerprint to stop Neruppu"
+                    ) { result ->
+                        when (result) {
+                            BiometricAuth.Result.Authenticated -> performVerifiedStop()
+                            BiometricAuth.Result.UseCode -> {
+                                stopCode = ""
+                                showStopCodeDialog = true
+                            }
+                            BiometricAuth.Result.Cancelled -> Unit
+                        }
+                    }
+                } else {
+                    stopCode = ""
+                    showStopCodeDialog = true
+                }
+            }
+        }
+
+        LaunchedEffect(stopAuthRequestToken) {
+            if (stopAuthRequestToken > 0) {
+                selectedTab = 0
+                requestStopAuthentication()
+            }
+        }
+
+        LaunchedEffect(monitoringService.value, pendingStopAfterAuth) {
+            val currentService = monitoringService.value
+            if (pendingStopAfterAuth && currentService != null) {
+                if (currentService.isMonitoring.value) currentService.toggleMonitoring()
+                pendingStopAfterAuth = false
+            }
+        }
 
         Scaffold(
             bottomBar = {
@@ -273,8 +359,10 @@ class MainActivity : ComponentActivity() {
                                             }
                                             val intent = Intent(context, MonitoringService::class.java)
                                             context.startForegroundService(intent)
+                                            service.toggleMonitoring()
+                                        } else {
+                                            requestStopAuthentication()
                                         }
-                                        service.toggleMonitoring()
                                     },
                                 useFrontCamera = useFrontCamera,
                                 sessionStartTime = sessionStartTime,
@@ -339,6 +427,41 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
+                }
+
+                if (showStopCodeDialog) {
+                    PasswordManagementDialog(
+                        title = "Verify code",
+                        description = "Enter your code to stop guarding. If you cancel, guarding continues.",
+                        fields = listOf(
+                            PasswordField(
+                                label = "Code",
+                                value = stopCode,
+                                onValueChange = { stopCode = it.filter(Char::isDigit) },
+                                isPassword = true,
+                                digitsOnly = true
+                            )
+                        ),
+                        confirmText = "Verify",
+                        isVisible = showStopCodeDialog,
+                        onConfirm = {
+                            if (deletePasswordRepository.verifyPassword(stopCode)) {
+                                showStopCodeDialog = false
+                                stopCode = ""
+                                performVerifiedStop()
+                            } else {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Code is incorrect.",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        onDismiss = {
+                            showStopCodeDialog = false
+                            stopCode = ""
+                        }
+                    )
                 }
             }
         }
