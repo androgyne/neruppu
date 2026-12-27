@@ -85,6 +85,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -97,6 +100,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.delay
 import org.havenapp.neruppu.core.ui.theme.BackgroundPrimary
 import org.havenapp.neruppu.core.ui.theme.BackgroundSecondary
 import org.havenapp.neruppu.core.ui.theme.BorderTertiary
@@ -558,11 +562,6 @@ fun AuthenticationSection(
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
-                            Text(
-                                "Numbers only",
-                                color = TextSecondary,
-                                style = MaterialTheme.typography.bodySmall
-                            )
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -766,7 +765,10 @@ data class PasswordField(
 )
 
 @Composable
-private fun PasswordFieldInput(field: PasswordField) {
+private fun PasswordFieldInput(
+    field: PasswordField,
+    focusRequester: FocusRequester? = null
+) {
     var passwordVisible by remember(field.label) { mutableStateOf(false) }
 
     OutlinedTextField(
@@ -797,7 +799,9 @@ private fun PasswordFieldInput(field: PasswordField) {
         } else {
             null
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
         shape = RoundedCornerShape(8.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = TextPrimary,
@@ -823,6 +827,14 @@ fun PasswordManagementDialog(
 ) {
     if (!isVisible) return
 
+    val firstFieldFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        delay(150)
+        runCatching { firstFieldFocusRequester.requestFocus() }
+        keyboardController?.show()
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -839,8 +851,11 @@ fun PasswordManagementDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
-                fields.forEach { field ->
-                    PasswordFieldInput(field)
+                fields.forEachIndexed { index, field ->
+                    PasswordFieldInput(
+                        field = field,
+                        focusRequester = if (index == 0) firstFieldFocusRequester else null
+                    )
                 }
             }
         },
