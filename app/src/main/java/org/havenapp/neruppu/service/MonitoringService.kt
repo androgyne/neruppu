@@ -57,6 +57,7 @@ import org.havenapp.neruppu.R
 import org.havenapp.neruppu.data.audio.AudioRecorder
 import org.havenapp.neruppu.data.camera.CameraManager
 import org.havenapp.neruppu.data.sensors.*
+import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.model.Event
 import org.havenapp.neruppu.domain.model.CameraLensOption
 import org.havenapp.neruppu.domain.util.AlertCooldownGate
@@ -79,7 +80,6 @@ import org.havenapp.neruppu.domain.repository.SensorRepository
 import org.havenapp.neruppu.domain.usecase.HandleSensorEventUseCase
 import org.havenapp.neruppu.domain.usecase.AttachAudioToEventUseCase
 import org.havenapp.neruppu.domain.util.AccelerometerMotionTracker
-import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.SensorSensitivity
 import org.havenapp.neruppu.domain.util.VideoCapturePolicy
 import org.havenapp.neruppu.domain.util.VideoCaptureScope
@@ -232,8 +232,12 @@ class MonitoringService : LifecycleService() {
                     updatePrefValues()
                     cameraManager.setPreRollActive(shouldPreRoll())
                 }
+                "save_videos", "save_videos_scope", "video_duration_seconds", "local_notifications", "push_alerts" -> {
+                    Log.d("MonitoringService", "Prefs changed ($key), updating values...")
+                    updatePrefValues()
+                }
                 "media_storage_limit_mb", "auto_delete_enabled" -> {
-                    Log.d("MonitoringService", "Prefs changed ($key), updating storage limit...")
+                    Log.d("MonitoringService", "Prefs changed ($key), updating storage values...")
                     updatePrefValues()
                     if ((key == "media_storage_limit_mb" || key == "auto_delete_enabled") && autoDeleteEnabledPref) {
                         enforceStorageLimit()
@@ -1371,6 +1375,10 @@ class MonitoringService : LifecycleService() {
 
         if (id > 0) {
             enforceStorageLimit()
+        }
+
+        if (id > 0 && VideoCapturePolicy.shouldCapture(type, saveVideosPref, videoCaptureScopePref)) {
+            captureVideoForEvent(id)
         }
 
         if (id > 0 && type != SensorType.MICROPHONE && alertTargetRepository.activeTarget != AlertTarget.NONE) {

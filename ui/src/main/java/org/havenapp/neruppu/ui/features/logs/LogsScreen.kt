@@ -135,6 +135,7 @@ import org.havenapp.neruppu.domain.model.EvidenceKind
 import org.havenapp.neruppu.domain.model.MediaDeletionReason
 import org.havenapp.neruppu.domain.model.SensorType
 import org.havenapp.neruppu.domain.model.UploadStatus
+import org.havenapp.neruppu.domain.util.MediaFileNames
 import org.havenapp.neruppu.ui.R
 import org.havenapp.neruppu.ui.security.BiometricAuth
 import org.havenapp.neruppu.ui.components.ScreenHeader

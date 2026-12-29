@@ -781,36 +781,12 @@ class MainActivity : FragmentActivity() {
                             onAutoDeleteToggle = { enabled ->
                                 autoDeleteEnabled = enabled
                                 prefs.edit().putBoolean(MediaStorageLimit.PREF_AUTO_DELETE, enabled).apply()
-                                if (enabled) {
-                                    activityScope.launch {
-                                        runCatching {
-                                            mediaStorageRepository.enforceStorageLimit(
-                                                MediaStorageLimit.bytesFor(storageLimitMb)
-                                            )
-                                        }
-                                        storageUsedBytes = runCatching {
-                                            mediaStorageRepository.getStorageUsageBytes()
-                                        }.getOrDefault(storageUsedBytes)
-                                    }
-                                }
                             },
                             storageLimitMb = storageLimitMb,
-                            onStorageLimitChange = { requested ->
-                                val sanitized = MediaStorageLimit.sanitize(requested)
+                            onStorageLimitChange = { mb ->
+                                val sanitized = MediaStorageLimit.sanitize(mb)
                                 storageLimitMb = sanitized
                                 prefs.edit().putInt("media_storage_limit_mb", sanitized).apply()
-                                if (autoDeleteEnabled) {
-                                    activityScope.launch {
-                                        runCatching {
-                                            mediaStorageRepository.enforceStorageLimit(
-                                                MediaStorageLimit.bytesFor(sanitized)
-                                            )
-                                        }
-                                        storageUsedBytes = runCatching {
-                                            mediaStorageRepository.getStorageUsageBytes()
-                                        }.getOrDefault(storageUsedBytes)
-                                    }
-                                }
                             },
                             storageUsedBytes = storageUsedBytes,
                             videoCaptureScope = videoCaptureScope,
