@@ -187,6 +187,12 @@ fun IntegrationConfigPopup(
                         style = MaterialTheme.typography.bodySmall,
                         lineHeight = 16.sp
                     )
+                    Text(
+                        text = NtfyConfig.SERVER_LIMITS_HELP,
+                        color = Neruppu.colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        lineHeight = 16.sp
+                    )
                 }
 
                 Row(
