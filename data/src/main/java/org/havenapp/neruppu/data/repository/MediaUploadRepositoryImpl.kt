@@ -22,6 +22,7 @@ import org.havenapp.neruppu.data.BuildConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.havenapp.neruppu.data.ntfy.NtfyActiveSensors
 import org.havenapp.neruppu.data.worker.MediaUploadWorker
 import org.havenapp.neruppu.domain.di.MatrixTransport
 import org.havenapp.neruppu.domain.di.NtfyTransport
@@ -36,6 +37,7 @@ import org.havenapp.neruppu.domain.repository.AlertTargetRepository
 import org.havenapp.neruppu.domain.repository.MediaUploadRepository
 import org.havenapp.neruppu.domain.repository.SensorRepository
 import org.havenapp.neruppu.domain.transport.AlertTransport
+import org.havenapp.neruppu.domain.util.AlertContentSettings
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -90,7 +92,8 @@ class MediaUploadRepositoryImpl @Inject constructor(
                 val payload = AlertPayload.TextAlert(
                     sensorType = event.sensorType,
                     message = event.description,
-                    timestamp = event.timestamp.toEpochMilli()
+                    timestamp = event.timestamp.toEpochMilli(),
+                    settings = settingsFor(target != AlertTarget.SMS)
                 )
                 val result = smsTransport.send(payload)
                 if (result.isFailure) {
@@ -124,7 +127,8 @@ class MediaUploadRepositoryImpl @Inject constructor(
                 val payload = AlertPayload.TextAlert(
                     sensorType = event.sensorType,
                     message = event.description,
-                    timestamp = event.timestamp.toEpochMilli()
+                    timestamp = event.timestamp.toEpochMilli(),
+                    settings = settingsFor(target != AlertTarget.SMS)
                 )
                 val result = transport.send(payload)
                 if (result.isFailure) {
@@ -169,7 +173,8 @@ class MediaUploadRepositoryImpl @Inject constructor(
                 val payload = AlertPayload.TextAlert(
                     sensorType = event.sensorType,
                     message = event.description,
-                    timestamp = event.timestamp.toEpochMilli()
+                    timestamp = event.timestamp.toEpochMilli(),
+                    settings = settingsFor(target != AlertTarget.SMS)
                 )
                 val result = transport.send(payload)
                 if (result.isFailure) {
@@ -245,6 +250,18 @@ class MediaUploadRepositoryImpl @Inject constructor(
             return false
         }
         return true
+    }
+
+    private fun settingsFor(mediaUploadEnabled: Boolean): AlertContentSettings = runCatching {
+        val sensors = NtfyActiveSensors(context)
+        AlertContentSettings(
+            activeSensors = sensors.enabledLabels(),
+            recordingDetails = sensors.recordingDetails(),
+            mediaUploadEnabled = mediaUploadEnabled,
+            cooldownSeconds = sensors.cooldownSeconds()
+        )
+    }.getOrElse {
+        AlertContentSettings(emptyList(), emptyList(), mediaUploadEnabled, 0)
     }
 
     private fun guessMimeType(path: String): String {

@@ -37,7 +37,7 @@ class SmsAlertTransport @Inject constructor(
 
     override suspend fun send(payload: AlertPayload): Result<Unit> = withContext(Dispatchers.IO) {
         if (!isConfigured) return@withContext Result.failure(IllegalStateException("SMS alert number is not configured"))
-        smsSender.send(configStore.phoneNumber, AlertMessageFormatter.format(payload))
+        smsSender.send(configStore.phoneNumber, AlertMessageFormatter.formatCompact(payload))
     }
 
     override suspend fun testConnection(): Result<Unit> = withContext(Dispatchers.IO) {
