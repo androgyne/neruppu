@@ -52,7 +52,12 @@ class NtfyAlertTransportTest {
         every { configStore.isComplete } returns true
         every { configStore.attachMedia } returns false
         every { activeSensors.enabledLabels() } returns listOf("Camera motion", "Microphone")
-        every { activeSensors.recordedMediaTypes() } returns listOf("Photos", "Videos", "Audio")
+        every { activeSensors.recordingDetails() } returns listOf(
+            "Photos: All sensor events",
+            "Videos: 10 s, Motion detection only",
+            "Audio: 5 s, Sound events only"
+        )
+        every { activeSensors.cooldownSeconds() } returns 30
         every { quotaTracker.canUpload(any()) } returns true
     }
 
@@ -72,11 +77,14 @@ class NtfyAlertTransportTest {
         coVerify {
             apiClient.publishText(
                 text = match {
-                    it.contains("Motion detected.") &&
+                    it.contains("Motion detected (167% of threshold).") &&
+                        it.contains("---") &&
                         it.contains("Active sensors: Camera motion, Microphone") &&
-                        it.contains("Signal intensity: 167% of threshold") &&
-                        it.contains("Recorded media: Photos, Videos, Audio") &&
+                        it.contains("- Photos: All sensor events") &&
+                        it.contains("- Videos: 10 s, Motion detection only") &&
+                        it.contains("- Audio: 5 s, Sound events only") &&
                         it.contains("Media upload: Disabled") &&
+                        it.contains("Cooldown: 30 s") &&
                         !it.contains("Security Alert") &&
                         !it.contains("12.34")
                 },
@@ -128,7 +136,6 @@ class NtfyAlertTransportTest {
                 message = match {
                     it.contains("Sound detected.") &&
                         it.contains("Active sensors: Camera motion, Microphone") &&
-                        it.contains("Recorded media: Photos, Videos, Audio") &&
                         it.contains("Media upload: Enabled") &&
                         !it.contains("1234")
                 },
