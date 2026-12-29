@@ -17,6 +17,8 @@
 
 package org.havenapp.neruppu.domain.util
 
+import org.havenapp.neruppu.domain.model.SensorType
+
 object PhotoCaptureScope {
     const val PREF_KEY = "save_photos_scope"
     const val MOTION_ONLY = "motion_only"
@@ -25,4 +27,12 @@ object PhotoCaptureScope {
 
     fun normalize(value: String?): String =
         if (value == ALL_EVENTS) ALL_EVENTS else MOTION_ONLY
+}
+
+object PhotoCapturePolicy {
+    fun shouldCapture(type: SensorType, enabled: Boolean, scope: String): Boolean {
+        if (!enabled) return false
+        if (scope == PhotoCaptureScope.ALL_EVENTS) return true
+        return type == SensorType.CAMERA_MOTION
+    }
 }
