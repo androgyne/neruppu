@@ -1048,7 +1048,7 @@ class MonitoringService : LifecycleService() {
                     launch {
                         significantMotionDriver.observeSignificantMotion().collect {
                             if (_isMonitoring.value) {
-                                handleEvent(SensorType.ACCELEROMETER, "Significant motion detected (hardware trigger)")
+                                handleEvent(SensorType.ACCELEROMETER, "Phone moved (accelerometer)")
                             }
                         }
                     }
