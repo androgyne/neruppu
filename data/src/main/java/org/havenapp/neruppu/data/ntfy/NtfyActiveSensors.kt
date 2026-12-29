@@ -26,14 +26,39 @@ import javax.inject.Singleton
 class NtfyActiveSensors @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    fun recordedMediaTypes(): List<String> {
+    fun recordingDetails(): List<String> {
         val prefs = context.getSharedPreferences("neruppu_prefs", Context.MODE_PRIVATE)
-        return buildList {
-            if (prefs.getBoolean("save_photos", true)) add("Photos")
-            if (prefs.getBoolean("save_videos", true)) add("Videos")
-            if (prefs.getBoolean("save_audio_enabled", true)) add("Audio")
+        val photosEnabled = prefs.getBoolean("save_photos", true)
+        val photosScope = if (prefs.getString("save_photos_scope", "motion_only") == "all_events") {
+            "All sensor events"
+        } else {
+            "Motion detection only"
         }
+        val videosEnabled = prefs.getBoolean("save_videos", true)
+        val videoDuration = prefs.getInt("video_duration_seconds", 10)
+        val videosScope = if (prefs.getString("save_videos_scope", "motion_only") == "all_sensor_events") {
+            "All sensor events"
+        } else {
+            "Motion detection only"
+        }
+        val audioEnabled = prefs.getBoolean("save_audio_enabled", true)
+        val audioDuration = prefs.getInt("audio_clip_duration_seconds", 5)
+        val audioScope = if (prefs.getString("save_audio_scope", "sound_only") == "all_events") {
+            "All sensor events"
+        } else {
+            "Sound events only"
+        }
+        return listOf(
+            if (photosEnabled) "Photos: $photosScope" else "Photos: Off",
+            if (videosEnabled) "Videos: $videoDuration s, $videosScope" else "Videos: Off",
+            if (audioEnabled) "Audio: $audioDuration s, $audioScope" else "Audio: Off"
+        )
     }
+
+    fun cooldownSeconds(): Int =
+        context.getSharedPreferences("neruppu_prefs", Context.MODE_PRIVATE)
+            .getInt("alert_cooldown_seconds", 30)
+            .coerceAtLeast(0)
 
     fun enabledLabels(): List<String> {
         val prefs = context.getSharedPreferences("neruppu_prefs", Context.MODE_PRIVATE)

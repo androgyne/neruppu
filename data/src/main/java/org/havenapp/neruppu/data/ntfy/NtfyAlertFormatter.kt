@@ -38,20 +38,26 @@ object NtfyAlertFormatter {
     fun format(
         payload: AlertPayload,
         activeSensors: List<String>,
-        recordedMedia: List<String>,
-        mediaUploadEnabled: Boolean
+        recordingDetails: List<String>,
+        mediaUploadEnabled: Boolean,
+        cooldownSeconds: Int
     ): NtfyFormattedAlert {
         val time = TIME_FORMATTER.format(Instant.ofEpochMilli(payload.timestamp))
         val intensity = INTENSITY_REGEX.find(payload.message)?.groupValues?.getOrNull(1)
+        val trigger = conciseMessage(payload).trimEnd('.')
         val body = buildString {
-            append(conciseMessage(payload))
-            append("\nTime: ").append(time)
-            append("\nActive sensors: ").append(activeSensors.joinToString(", ").ifEmpty { "None" })
             if (intensity != null) {
-                append("\nSignal intensity: ").append(intensity).append("% of threshold")
+                append(trigger).append(" (").append(intensity).append("% of threshold).")
+            } else {
+                append(trigger).append(".")
             }
-            append("\nRecorded media: ").append(recordedMedia.joinToString(", ").ifEmpty { "None" })
-            append("\nMedia upload: ").append(if (mediaUploadEnabled) "Enabled" else "Disabled")
+            append("\nTime: ").append(time)
+            append("\n\n---\n")
+            append("Active sensors: ").append(activeSensors.joinToString(", ").ifEmpty { "None" })
+            append("\nRecordings:\n")
+            recordingDetails.forEach { line -> append("- ").append(line).append("\n") }
+            append("Media upload: ").append(if (mediaUploadEnabled) "Enabled" else "Disabled")
+            append("\nCooldown: ").append(cooldownSeconds).append(" s")
         }
         return NtfyFormattedAlert(
             title = "${NtfyConfig.NOTIFICATION_TITLE.split(" ").first()} - ${sensorDisplayName(payload.sensorType)}",
