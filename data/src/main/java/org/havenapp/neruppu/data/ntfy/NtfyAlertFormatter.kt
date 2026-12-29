@@ -42,7 +42,7 @@ object NtfyAlertFormatter {
             append("\nActive sensors: ").append(activeSensors.joinToString(", ").ifEmpty { "None" })
         }
         return NtfyFormattedAlert(
-            title = "${NtfyConfig.NOTIFICATION_TITLE.split(" ").first()} · ${sensorDisplayName(payload.sensorType)}",
+            title = "${NtfyConfig.NOTIFICATION_TITLE.split(" ").first()} - ${sensorDisplayName(payload.sensorType)}",
             body = body,
             priority = priorityFor(payload.sensorType)
         )
