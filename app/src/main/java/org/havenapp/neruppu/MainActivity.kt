@@ -415,7 +415,19 @@ class MainActivity : ComponentActivity() {
                                 val sanitized = VideoDuration.sanitize(seconds)
                                 videoDurationSeconds = sanitized
                                 prefs.edit().putInt("video_duration_seconds", sanitized).apply()
-                            }
+                            },
+                            autoDeleteEnabled = autoDeleteEnabled,
+                            onAutoDeleteToggle = { enabled ->
+                                autoDeleteEnabled = enabled
+                                prefs.edit().putBoolean(MediaStorageLimit.PREF_AUTO_DELETE, enabled).apply()
+                            },
+                            storageLimitMb = storageLimitMb,
+                            onStorageLimitChange = { mb ->
+                                val sanitized = MediaStorageLimit.sanitize(mb)
+                                storageLimitMb = sanitized
+                                prefs.edit().putInt("media_storage_limit_mb", sanitized).apply()
+                            },
+                            storageUsedBytes = storageUsedBytes
                         )
                     }
                 }

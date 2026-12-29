@@ -151,6 +151,11 @@ class MonitoringService : LifecycleService() {
                     Log.d("MonitoringService", "Prefs changed ($key), updating values...")
                     updatePrefValues()
                 }
+                "media_storage_limit_mb", "auto_delete_enabled" -> {
+                    Log.d("MonitoringService", "Prefs changed ($key), updating storage values...")
+                    updatePrefValues()
+                    if (autoDeleteEnabledPref) enforceStorageLimit()
+                }
             }
         }
     }
@@ -688,6 +693,10 @@ class MonitoringService : LifecycleService() {
             androidx.work.ExistingWorkPolicy.REPLACE,
             notificationWork
         )
+
+        if (id > 0) {
+            enforceStorageLimit()
+        }
 
         if (id > 0 && VideoCapturePolicy.shouldCapture(type, saveVideosPref, videoCaptureScopePref)) {
             captureVideoForEvent(id)
