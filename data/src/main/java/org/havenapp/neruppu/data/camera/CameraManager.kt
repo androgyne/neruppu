@@ -59,6 +59,7 @@ class CameraManager(private val context: Context) {
     private var activeRecording: Recording? = null
      
     private val mutex = Mutex()
+    private val videoMutex = Mutex()
     private var cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
      
     var isBound = false
@@ -116,7 +117,11 @@ class CameraManager(private val context: Context) {
 
     fun getDifferenceMap(): Nothing? = null
 
-    suspend fun recordVideo(durationMs: Long = VIDEO_DURATION_MS): File? = suspendCancellableCoroutine { continuation ->
+    suspend fun recordVideo(durationMs: Long = VIDEO_DURATION_MS): File? = videoMutex.withLock {
+        recordVideoLocked(durationMs)
+    }
+
+    private suspend fun recordVideoLocked(durationMs: Long): File? = suspendCancellableCoroutine { continuation ->
         val capture = videoCapture
         if (capture == null || !isBound) {
             Log.e("CameraManager", "Cannot record video: camera or VideoCapture not bound")
