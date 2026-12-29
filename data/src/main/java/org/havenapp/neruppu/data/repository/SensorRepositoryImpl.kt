@@ -156,22 +156,21 @@ class SensorRepositoryImpl(
         items.groupBy({ it.first }, { it.second }).forEach { (eventId, kinds) ->
             val entity = eventDao.getEventById(eventId) ?: return@forEach
             var changed = false
-            if (EvidenceKind.PHOTO in kinds) {
-                entity.mediaUri?.let {
-                    deleteMedia(it)
-                    changed = true
-                }
+            var updated = entity
+            if (EvidenceKind.PHOTO in kinds && entity.mediaUri != null) {
+                deleteMedia(entity.mediaUri!!)
+                updated = updated.copy(photoDeletedReason = 1)
+                changed = true
             }
-            if (EvidenceKind.VIDEO in kinds) {
-                entity.videoUri?.let {
-                    deleteMedia(it)
-                    changed = true
-                }
+            if (EvidenceKind.VIDEO in kinds && entity.videoUri != null) {
+                deleteMedia(entity.videoUri!!)
+                updated = updated.copy(videoDeletedReason = 1)
+                changed = true
             }
             if (changed) {
                 // Keep the URI on the event so the logs can show that media was deleted,
                 // and re-emit so the evidence gallery drops the removed file.
-                eventDao.updateEvent(entity)
+                eventDao.updateEvent(updated)
             }
         }
     }

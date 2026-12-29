@@ -144,11 +144,17 @@ class LogsViewModelTest {
             description = "Motion"
         )
         every { sensorRepository.getEvidence("All") } returns flowOf(listOf(photo, video))
+        val vm = LogsViewModel(
+            sensorRepository = sensorRepository,
+            hasDeletePasswordUseCase = hasDeletePasswordUseCase,
+            clearEventsWithPasswordUseCase = clearEventsWithPasswordUseCase,
+            mediaExportRepository = mediaExportRepository
+        )
 
-        viewModel.setEvidenceFilter("Photos")
+        vm.setEvidenceFilter("Photos")
 
-        assertEquals("Photos", viewModel.evidenceFilter.value)
-        assertEquals(listOf(photo), viewModel.evidence.first())
+        assertEquals("Photos", vm.evidenceFilter.value)
+        assertEquals(listOf(photo), vm.evidence.first())
     }
 
     @Test
