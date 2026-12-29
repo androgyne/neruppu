@@ -74,11 +74,11 @@ object NtfyAlertFormatter {
         "LIGHT" -> "Light change detected."
         "ACCELEROMETER" -> "Movement detected."
         "BAROMETER" -> "Pressure change detected."
-        "HEARTBEAT" -> "Still running."
-        "BATTERY" -> "Battery low."
+        "HEARTBEAT" -> "Guard is still running."
+        "BATTERY" -> "Battery level is low."
         "WIFI" -> "Wi-Fi connection lost."
-        "MONITORING_START" -> "Monitoring started."
-        "MONITORING_STOP" -> "Monitoring stopped."
+        "MONITORING_START" -> "Guarding is now active."
+        "MONITORING_STOP" -> "Guarding is now off."
         else -> payload.message.lineSequence().firstOrNull().orEmpty()
             .substringBefore(':').trim().ifEmpty { "Event detected." }
             .let { if (it.endsWith('.')) it else "$it." }
