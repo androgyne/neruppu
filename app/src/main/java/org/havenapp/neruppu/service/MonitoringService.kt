@@ -88,6 +88,7 @@ import org.havenapp.neruppu.worker.EventNotificationWorker
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -616,7 +617,7 @@ class MonitoringService : LifecycleService() {
             "TRIGGER_MOTION_EVENT" -> {
                 val level = intent.getDoubleExtra("motion_level", 0.0)
                 serviceScope.launch {
-                    handleEvent(SensorType.CAMERA_MOTION, "Camera motion detected: Level ${String.format("%.2f", level)}")
+                    handleEvent(SensorType.CAMERA_MOTION, "Motion detected (${intensityPercent(level.toFloat(), _motionThresholdPercent.value)}% of threshold)")
                 }
             }
         }
@@ -983,7 +984,7 @@ class MonitoringService : LifecycleService() {
                     if (_isMonitoring.value && motionEnabledPref && level > _motionThresholdPercent.value) {
                         Log.v("MonitoringService", "THRESHOLD EXCEEDED: $level (threshold: ${_motionThresholdPercent.value})")
                         serviceScope.launch {
-                            handleEvent(SensorType.CAMERA_MOTION, "Camera motion detected: Level ${String.format("%.2f", level)}")
+                            handleEvent(SensorType.CAMERA_MOTION, "Motion detected (${intensityPercent(level.toFloat(), _motionThresholdPercent.value)}% of threshold)")
                         }
                     }
                 }
@@ -1014,7 +1015,7 @@ class MonitoringService : LifecycleService() {
                                     serviceScope.launch {
                                         handleEvent(
                                             SensorType.ACCELEROMETER,
-                                            "Physical motion detected: Magnitude ${sample.movementMagnitude}"
+                                            "Movement detected (${intensityPercent(sample.movementMagnitude, AccelerometerMotionTracker.DEFAULT_THRESHOLD_MPS2)}% of threshold)"
                                         )
                                     }
                                 }
@@ -1032,7 +1033,7 @@ class MonitoringService : LifecycleService() {
                                 Log.v("MonitoringService", "Light event received")
                                 if (_isMonitoring.value) {
                                     serviceScope.launch {
-                                        handleEvent(SensorType.LIGHT, "Light change detected: ${sample.lux} lux")
+                                        handleEvent(SensorType.LIGHT, "Light change detected (${intensityPercent(sample.deltaLux, sample.thresholdLux)}% of threshold)")
                                     }
                                 }
                             }
@@ -1177,7 +1178,7 @@ class MonitoringService : LifecycleService() {
                         Log.i("MonitoringService", "AUDIO TRIGGER (SPIKE): $spike (Threshold: $thresholdRms, Fast: $fastBaseline, Slow: $slowBaseline)")
                         synchronized(recordingEventIdsLock) { recordingEventIds.clear() }
                         serviceScope.launch {
-                            val eventId = handleEvent(SensorType.MICROPHONE, "Acoustic spike detected: ${spike.toInt()}")
+                            val eventId = handleEvent(SensorType.MICROPHONE, "Sound detected (${intensityPercent(fastBaseline, thresholdRms)}% of threshold)")
                             if (eventId > 0 && shouldRecordAudioForEvent(SensorType.MICROPHONE)) {
                                 synchronized(recordingEventIdsLock) { recordingEventIds.add(eventId) }
                                 startAudioRecording(eventId)
@@ -1266,6 +1267,11 @@ class MonitoringService : LifecycleService() {
                 }
             }
         }
+    }
+
+    private fun intensityPercent(level: Float, threshold: Float): Int {
+        if (threshold <= 0f) return 0
+        return ((level / threshold) * 100f).roundToInt().coerceAtLeast(1)
     }
 
     private suspend fun handleEvent(

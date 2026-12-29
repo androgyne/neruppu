@@ -33,6 +33,7 @@ data class NtfyFormattedAlert(
 object NtfyAlertFormatter {
     private val TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         .withZone(ZoneId.systemDefault())
+    private val INTENSITY_REGEX = Regex("""(\d+)% of threshold""")
 
     fun format(
         payload: AlertPayload,
@@ -41,10 +42,14 @@ object NtfyAlertFormatter {
         mediaUploadEnabled: Boolean
     ): NtfyFormattedAlert {
         val time = TIME_FORMATTER.format(Instant.ofEpochMilli(payload.timestamp))
+        val intensity = INTENSITY_REGEX.find(payload.message)?.groupValues?.getOrNull(1)
         val body = buildString {
             append(conciseMessage(payload))
             append("\nTime: ").append(time)
             append("\nActive sensors: ").append(activeSensors.joinToString(", ").ifEmpty { "None" })
+            if (intensity != null) {
+                append("\nSignal intensity: ").append(intensity).append("% of threshold")
+            }
             append("\nRecorded media: ").append(recordedMedia.joinToString(", ").ifEmpty { "None" })
             append("\nMedia upload: ").append(if (mediaUploadEnabled) "Enabled" else "Disabled")
         }
