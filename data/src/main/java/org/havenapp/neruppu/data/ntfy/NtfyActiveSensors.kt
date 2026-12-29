@@ -26,6 +26,15 @@ import javax.inject.Singleton
 class NtfyActiveSensors @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    fun recordedMediaTypes(): List<String> {
+        val prefs = context.getSharedPreferences("neruppu_prefs", Context.MODE_PRIVATE)
+        return buildList {
+            if (prefs.getBoolean("save_photos", true)) add("Photos")
+            if (prefs.getBoolean("save_videos", true)) add("Videos")
+            if (prefs.getBoolean("save_audio_enabled", true)) add("Audio")
+        }
+    }
+
     fun enabledLabels(): List<String> {
         val prefs = context.getSharedPreferences("neruppu_prefs", Context.MODE_PRIVATE)
         return buildList {
