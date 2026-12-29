@@ -352,7 +352,10 @@ fun LogsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                items(pagingItems.itemCount) { index ->
+                items(
+                    count = pagingItems.itemCount,
+                    key = { index -> pagingItems[index]?.id ?: Long.MIN_VALUE + index }
+                ) { index ->
                     pagingItems[index]?.let { event ->
                         EventItem(
                             event = event,
@@ -426,6 +429,11 @@ private fun EvidenceItem.selectionKey(): String = "$eventId:${kind.name}:$uri"
 private data class EvidenceDay(
     val date: LocalDate,
     val items: List<IndexedValue<EvidenceItem>>
+)
+
+private data class EvidenceViewerState(
+    val items: List<EvidenceItem>,
+    val initialIndex: Int
 )
 
 private data class ScrollbarMetrics(
@@ -515,7 +523,7 @@ private fun EvidenceSection(
     onShareItems: (List<EvidenceItem>) -> Unit,
     onDeleteItems: (List<EvidenceItem>) -> Unit = {}
 ) {
-    var selectedIndex by remember { mutableStateOf<Int?>(null) }
+    var viewerState by remember { mutableStateOf<EvidenceViewerState?>(null) }
     var selectedKeys by remember { mutableStateOf(setOf<String>()) }
     var pendingDelete by remember { mutableStateOf<List<EvidenceItem>?>(null) }
     val selectedItems = evidence.filter { it.selectionKey() in selectedKeys }
@@ -671,7 +679,10 @@ private fun EvidenceSection(
                                             if (selectionMode) {
                                                 selectedKeys = if (selected) selectedKeys - key else selectedKeys + key
                                             } else {
-                                                selectedIndex = index
+                                                viewerState = EvidenceViewerState(
+                                                    items = evidence,
+                                                    initialIndex = index
+                                                )
                                             }
                                         },
                                         onLongClick = {
@@ -699,12 +710,12 @@ private fun EvidenceSection(
         }
     }
 
-    selectedIndex?.let { index ->
-        if (evidence.isNotEmpty()) {
+    viewerState?.let { state ->
+        if (state.items.isNotEmpty()) {
             EvidenceViewer(
-                items = evidence,
-                initialIndex = index.coerceIn(0, evidence.lastIndex),
-                onDismiss = { selectedIndex = null },
+                items = state.items,
+                initialIndex = state.initialIndex.coerceIn(0, state.items.lastIndex),
+                onDismiss = { viewerState = null },
                 onExportMedia = onExportMedia,
                 onShareMedia = onShareMedia
             )
@@ -1329,8 +1340,8 @@ fun EventItem(
     onExportMedia: (String, EvidenceKind) -> Unit = { _, _ -> },
     onShareMedia: (String, EvidenceKind) -> Unit = { _, _ -> }
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var showVideoViewer by remember { mutableStateOf(false) }
+    var expanded by remember(event.id) { mutableStateOf(false) }
+    var showVideoViewer by remember(event.id) { mutableStateOf(false) }
     val context = LocalContext.current
     val timeFormatter = remember(context) { android.text.format.DateFormat.getTimeFormat(context) }
     val mediaExists = event.mediaUri?.let { File(Uri.parse(it).path ?: "").exists() } ?: false
@@ -1623,13 +1634,13 @@ fun EventItem(
 @Composable
 fun AudioPlayer(uriString: String) {
     val context = LocalContext.current
-    var isPlaying by remember { mutableStateOf(false) }
-    var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
-    var duration by remember { mutableIntStateOf(0) }
-    var currentPosition by remember { mutableIntStateOf(0) }
-    var isReleased by remember { mutableStateOf(false) }
+    var isPlaying by remember(uriString) { mutableStateOf(false) }
+    var mediaPlayer by remember(uriString) { mutableStateOf<MediaPlayer?>(null) }
+    var duration by remember(uriString) { mutableIntStateOf(0) }
+    var currentPosition by remember(uriString) { mutableIntStateOf(0) }
+    var isReleased by remember(uriString) { mutableStateOf(false) }
 
-    LaunchedEffect(isPlaying) {
+    LaunchedEffect(isPlaying, uriString) {
         while (isPlaying) {
             val mp = mediaPlayer
             if (mp != null && mp.isPlaying) {
@@ -1642,8 +1653,10 @@ fun AudioPlayer(uriString: String) {
     }
 
     DisposableEffect(uriString) {
+        isReleased = false
         onDispose {
             isReleased = true
+            isPlaying = false
             try {
                 mediaPlayer?.release()
             } catch (_: Exception) {
