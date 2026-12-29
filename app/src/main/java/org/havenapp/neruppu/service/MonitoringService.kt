@@ -424,7 +424,7 @@ class MonitoringService : LifecycleService() {
                 // Significant Motion Monitoring (Ultra-low power wakeups)
                 launch {
                     significantMotionDriver.observeSignificantMotion().collect {
-                        handleEvent(SensorType.ACCELEROMETER, "Significant motion detected (hardware trigger)")
+                        handleEvent(SensorType.ACCELEROMETER, "Phone moved (accelerometer)")
                     }
                 }
                 
