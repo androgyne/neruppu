@@ -537,16 +537,11 @@ fun SettingsScreen(
                     ) {
                         if (showCameraSensitivity) {
                             SliderWrap(
-                                label = "Camera motion sensitivity",
+                                label = "Camera: higher = more sensitive",
                                 value = cameraSensitivityPercent / 100f,
                                 onValueChange = { onCameraSensitivityChange((it * 100).roundToInt().coerceIn(0, 100)) },
                                 displayValue = "$cameraSensitivityPercent %",
                                 color = Neruppu.colors.orange
-                            )
-                            Text(
-                                text = "Higher = more sensitive",
-                                color = Neruppu.colors.textSecondary,
-                                style = MaterialTheme.typography.bodySmall
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             SensitivityPresets(
@@ -559,16 +554,11 @@ fun SettingsScreen(
                         }
                         if (showMicrophoneSensitivity) {
                             SliderWrap(
-                                label = "Microphone sensitivity",
+                                label = "Microphone: higher = more sensitive",
                                 value = microphoneSensitivityPercent / 100f,
                                 onValueChange = { onMicrophoneSensitivityChange((it * 100).roundToInt().coerceIn(0, 100)) },
                                 displayValue = "$microphoneSensitivityPercent %",
                                 color = Neruppu.colors.blue
-                            )
-                            Text(
-                                text = "Higher = more sensitive",
-                                color = Neruppu.colors.textSecondary,
-                                style = MaterialTheme.typography.bodySmall
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             SensitivityPresets(
@@ -581,16 +571,11 @@ fun SettingsScreen(
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
                             SliderWrap(
-                                label = "Light sensitivity",
+                                label = "Light: higher = more sensitive",
                                 value = lightSensitivityPercent / 100f,
                                 onValueChange = { onLightSensitivityChange((it * 100).roundToInt().coerceIn(0, 100)) },
                                 displayValue = "$lightSensitivityPercent %",
                                 color = Neruppu.colors.amber
-                            )
-                            Text(
-                                text = "Higher = more sensitive",
-                                color = Neruppu.colors.textSecondary,
-                                style = MaterialTheme.typography.bodySmall
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             SensitivityPresets(
@@ -622,17 +607,6 @@ fun SettingsScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
-                        Text(
-                            text = when {
-                                !calibrationAvailable -> "Waiting for monitoring service…"
-                                calibrationActive && isMonitoring -> "Monitoring is active: threshold crossings still trigger alerts."
-                                calibrationActive -> "Live test only: no event or alert is created."
-                                else -> "Test the current level against the thresholds without starting monitoring."
-                            },
-                            color = Neruppu.colors.textSecondary,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 6.dp)
-                        )
 
                         if (calibrationActive) {
                             Spacer(modifier = Modifier.height(10.dp))
@@ -2353,7 +2327,13 @@ fun SliderWrap(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(label, color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.labelMedium)
+            Text(
+                text = label,
+                color = Neruppu.colors.textSecondary,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
             Text(displayValue, color = color, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
         }
         androidx.compose.material3.Slider(
