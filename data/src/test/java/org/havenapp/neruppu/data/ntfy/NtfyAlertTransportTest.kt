@@ -64,7 +64,7 @@ class NtfyAlertTransportTest {
     @Test
     fun `TC-NTFY-01 text alert publishes clear sensor-titled text with active sensors`() = runBlocking {
         coEvery { apiClient.publishText(any(), any(), any()) } returns Result.success(Unit)
-        val payload = AlertPayload.TextAlert(SensorType.CAMERA_MOTION, "Motion detected: Level 12.34", 1000L)
+        val payload = AlertPayload.TextAlert(SensorType.CAMERA_MOTION, "Motion detected (167% of threshold)", 1000L)
 
         val result = transport.send(payload)
 
@@ -74,6 +74,7 @@ class NtfyAlertTransportTest {
                 text = match {
                     it.contains("Motion detected.") &&
                         it.contains("Active sensors: Camera motion, Microphone") &&
+                        it.contains("Signal intensity: 167% of threshold") &&
                         it.contains("Recorded media: Photos, Videos, Audio") &&
                         it.contains("Media upload: Disabled") &&
                         !it.contains("Security Alert") &&
