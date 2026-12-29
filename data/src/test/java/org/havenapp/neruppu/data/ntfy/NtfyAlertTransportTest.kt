@@ -180,8 +180,10 @@ class NtfyAlertTransportTest {
                     it.contains("Movement detected.") &&
                         !it.contains("3.123456789") &&
                         it.contains("Media not uploaded") &&
+                        it.contains("250 messages/day") &&
                         it.contains("2 MB per file") &&
-                        it.contains("20 MB per 3 hours")
+                        it.contains("20 MB per 3 hours") &&
+                        it.contains("self-hosted")
                 },
                 title = match { it.contains("Accelerometer") },
                 priority = NtfyConfig.PRIORITY_HIGH
