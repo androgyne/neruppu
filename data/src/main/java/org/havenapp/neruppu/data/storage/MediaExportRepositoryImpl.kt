@@ -27,6 +27,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.havenapp.neruppu.domain.model.EvidenceKind
+import org.havenapp.neruppu.domain.util.MediaFileNames
 import org.havenapp.neruppu.domain.repository.MediaExportRepository
 import java.io.File
 import javax.inject.Inject
@@ -68,7 +69,7 @@ class MediaExportRepositoryImpl @Inject constructor(
             EvidenceKind.AUDIO -> "${Environment.DIRECTORY_MUSIC}/Neruppu/"
         }
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, source.name)
+            put(MediaStore.MediaColumns.DISPLAY_NAME, MediaFileNames.exportName(source, kind.name.lowercase()))
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -97,10 +98,11 @@ class MediaExportRepositoryImpl @Inject constructor(
         if (!directory.exists() && !directory.mkdirs()) {
             error("Unable to create export directory")
         }
-        var destination = File(directory, source.name)
+        val exportName = MediaFileNames.exportName(source, kind.name.lowercase())
+        var destination = File(directory, exportName)
         if (destination.exists()) {
-            val base = source.nameWithoutExtension
-            val extension = source.extension.takeIf { it.isNotBlank() }?.let { ".$it" } ?: ""
+            val base = exportName.substringBeforeLast('.', exportName)
+            val extension = exportName.substringAfterLast('.', "").let { if (it.isBlank()) "" else ".$it" }
             destination = File(directory, "${base}_${System.currentTimeMillis()}$extension")
         }
         source.copyTo(destination, overwrite = false)

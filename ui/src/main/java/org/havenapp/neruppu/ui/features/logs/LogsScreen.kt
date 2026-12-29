@@ -125,6 +125,7 @@ import org.havenapp.neruppu.domain.model.EvidenceItem
 import org.havenapp.neruppu.domain.model.EvidenceKind
 import org.havenapp.neruppu.domain.model.SensorType
 import org.havenapp.neruppu.domain.model.UploadStatus
+import org.havenapp.neruppu.domain.util.MediaFileNames
 import org.havenapp.neruppu.ui.R
 import org.havenapp.neruppu.ui.components.ScreenHeader
 import java.io.File
@@ -185,8 +186,18 @@ fun LogsScreen(
     fun shareMediaList(items: List<Pair<String, EvidenceKind>>) {
         if (items.isEmpty()) return
         try {
+            val sharedDir = File(context.cacheDir, "share").apply { mkdirs() }
             val resolved = items.map { (uri, kind) ->
-                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(uri)) to kind
+                val source = File(uri)
+                val sharedFile = File(sharedDir, MediaFileNames.exportName(source, kind.name.lowercase()))
+                if (source.exists()) {
+                    runCatching { source.copyTo(sharedFile, overwrite = true) }
+                }
+                FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    if (sharedFile.exists()) sharedFile else source
+                ) to kind
             }
             val shareIntent = when {
                 resolved.size == 1 -> {
