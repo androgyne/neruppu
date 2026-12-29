@@ -203,7 +203,11 @@ fun LogsScreen(
                 resolved.size == 1 -> {
                     val (contentUri, kind) = resolved.first()
                     Intent(Intent.ACTION_SEND).apply {
-                        type = if (kind == EvidenceKind.PHOTO) "image/jpeg" else "video/mp4"
+                        type = when (kind) {
+                            EvidenceKind.PHOTO -> "image/jpeg"
+                            EvidenceKind.VIDEO -> "video/mp4"
+                            EvidenceKind.AUDIO -> "audio/mp4"
+                        }
                         putExtra(Intent.EXTRA_STREAM, contentUri)
                         clipData = ClipData.newUri(context.contentResolver, "evidence", contentUri)
                     }
@@ -211,10 +215,12 @@ fun LogsScreen(
                 else -> {
                     val allPhotos = resolved.all { it.second == EvidenceKind.PHOTO }
                     val allVideos = resolved.all { it.second == EvidenceKind.VIDEO }
+                    val allAudio = resolved.all { it.second == EvidenceKind.AUDIO }
                     Intent(Intent.ACTION_SEND_MULTIPLE).apply {
                         type = when {
                             allPhotos -> "image/*"
                             allVideos -> "video/*"
+                            allAudio -> "audio/*"
                             else -> "*/*"
                         }
                         putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(resolved.map { it.first }))

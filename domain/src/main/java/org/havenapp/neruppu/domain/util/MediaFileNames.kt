@@ -6,7 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 object MediaFileNames {
-    private val TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
+    private val TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss-SSS")
         .withZone(ZoneId.systemDefault())
     private val EPOCH_SUFFIX = Regex("_(\\d{13})\\.[A-Za-z0-9]+$")
 
