@@ -72,6 +72,7 @@ class SettingsScreenTest {
                     ),
                     ntfyViewModel = NtfySettingsViewModel(
                         configRepository = FakeNtfyConfigRepository(),
+                        alertTargetRepository = FakeAlertTargetRepository(),
                         alertTransport = FakeAlertTransport()
                     ),
                     integrationsViewModel = IntegrationsViewModel(
@@ -119,6 +120,7 @@ class SettingsScreenTest {
                     ),
                     ntfyViewModel = NtfySettingsViewModel(
                         configRepository = FakeNtfyConfigRepository(),
+                        alertTargetRepository = FakeAlertTargetRepository(),
                         alertTransport = FakeAlertTransport()
                     ),
                     integrationsViewModel = IntegrationsViewModel(
