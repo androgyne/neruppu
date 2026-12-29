@@ -95,6 +95,7 @@ import org.havenapp.neruppu.core.ui.theme.NeruppuRed
 import org.havenapp.neruppu.core.ui.theme.NeruppuTheme
 import org.havenapp.neruppu.core.ui.theme.TextPrimary
 import org.havenapp.neruppu.core.ui.theme.TextSecondary
+import org.havenapp.neruppu.domain.util.MediaStorageLimit
 import org.havenapp.neruppu.domain.util.VideoCaptureScope
 import org.havenapp.neruppu.domain.util.VideoDuration
 import org.havenapp.neruppu.ui.components.ScreenHeader
@@ -118,6 +119,11 @@ fun SettingsScreen(
     onSavePhotosToggle: (Boolean) -> Unit,
     saveVideos: Boolean = true,
     onSaveVideosToggle: (Boolean) -> Unit = {},
+    autoDeleteEnabled: Boolean = MediaStorageLimit.DEFAULT_AUTO_DELETE,
+    onAutoDeleteToggle: (Boolean) -> Unit = {},
+    storageLimitMb: Int = MediaStorageLimit.DEFAULT_MB,
+    onStorageLimitChange: (Int) -> Unit = {},
+    storageUsedBytes: Long = 0L,
     videoCaptureScope: String = VideoCaptureScope.MOTION_ONLY,
     onVideoCaptureScopeChange: (String) -> Unit = {},
     videoDurationSeconds: Int = VideoDuration.DEFAULT_SECONDS,
