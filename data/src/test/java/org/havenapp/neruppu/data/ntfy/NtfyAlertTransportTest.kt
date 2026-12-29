@@ -52,6 +52,7 @@ class NtfyAlertTransportTest {
         every { configStore.isComplete } returns true
         every { configStore.attachMedia } returns false
         every { activeSensors.enabledLabels() } returns listOf("Camera motion", "Microphone")
+        every { activeSensors.recordedMediaTypes() } returns listOf("Photos", "Videos", "Audio")
         every { quotaTracker.canUpload(any()) } returns true
     }
 
@@ -73,6 +74,8 @@ class NtfyAlertTransportTest {
                 text = match {
                     it.contains("Motion detected.") &&
                         it.contains("Active sensors: Camera motion, Microphone") &&
+                        it.contains("Recorded media: Photos, Videos, Audio") &&
+                        it.contains("Media upload: Disabled") &&
                         !it.contains("Security Alert") &&
                         !it.contains("12.34")
                 },
@@ -124,6 +127,8 @@ class NtfyAlertTransportTest {
                 message = match {
                     it.contains("Sound detected.") &&
                         it.contains("Active sensors: Camera motion, Microphone") &&
+                        it.contains("Recorded media: Photos, Videos, Audio") &&
+                        it.contains("Media upload: Enabled") &&
                         !it.contains("1234")
                 },
                 title = match { it.contains("Microphone") },

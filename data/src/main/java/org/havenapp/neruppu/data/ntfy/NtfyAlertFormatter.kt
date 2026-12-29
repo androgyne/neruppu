@@ -34,12 +34,19 @@ object NtfyAlertFormatter {
     private val TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         .withZone(ZoneId.systemDefault())
 
-    fun format(payload: AlertPayload, activeSensors: List<String>): NtfyFormattedAlert {
+    fun format(
+        payload: AlertPayload,
+        activeSensors: List<String>,
+        recordedMedia: List<String>,
+        mediaUploadEnabled: Boolean
+    ): NtfyFormattedAlert {
         val time = TIME_FORMATTER.format(Instant.ofEpochMilli(payload.timestamp))
         val body = buildString {
             append(conciseMessage(payload))
             append("\nTime: ").append(time)
             append("\nActive sensors: ").append(activeSensors.joinToString(", ").ifEmpty { "None" })
+            append("\nRecorded media: ").append(recordedMedia.joinToString(", ").ifEmpty { "None" })
+            append("\nMedia upload: ").append(if (mediaUploadEnabled) "Enabled" else "Disabled")
         }
         return NtfyFormattedAlert(
             title = "${NtfyConfig.NOTIFICATION_TITLE.split(" ").first()} - ${sensorDisplayName(payload.sensorType)}",

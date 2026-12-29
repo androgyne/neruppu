@@ -48,7 +48,12 @@ class NtfyAlertTransport @Inject constructor(
                 }
                 return@runCatching
             }
-            val formatted = NtfyAlertFormatter.format(payload, activeSensors.enabledLabels())
+            val formatted = NtfyAlertFormatter.format(
+                payload = payload,
+                activeSensors = activeSensors.enabledLabels(),
+                recordedMedia = activeSensors.recordedMediaTypes(),
+                mediaUploadEnabled = configStore.attachMedia
+            )
             if (payload is AlertPayload.MediaAlert && configStore.attachMedia) {
                 val file = File(payload.mediaFile.absolutePath)
                 val bytes = file.readBytes()
