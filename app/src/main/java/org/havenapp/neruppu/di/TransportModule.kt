@@ -21,6 +21,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.havenapp.neruppu.data.matrix.MatrixAlertTransport
+import org.havenapp.neruppu.data.matrix.MatrixAuthRepositoryImpl
 import org.havenapp.neruppu.data.matrix.MatrixConfigStore
 import org.havenapp.neruppu.data.ntfy.NtfyAlertTransport
 import org.havenapp.neruppu.data.ntfy.NtfyConfigStore
@@ -37,6 +38,7 @@ import org.havenapp.neruppu.domain.di.MatrixTransport
 import org.havenapp.neruppu.domain.di.NtfyTransport
 import org.havenapp.neruppu.domain.di.SmsTransport
 import org.havenapp.neruppu.domain.di.TelegramTransport
+import org.havenapp.neruppu.domain.repository.MatrixAuthRepository
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
 import org.havenapp.neruppu.domain.repository.MediaExportRepository
 import org.havenapp.neruppu.domain.repository.MediaStorageRepository
@@ -54,6 +56,12 @@ abstract class TransportModule {
     @Binds
     @Singleton
     abstract fun bindMatrixConfig(impl: MatrixConfigStore): MatrixConfigRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindMatrixAuth(
+        impl: MatrixAuthRepositoryImpl
+    ): MatrixAuthRepository
 
     @Binds
     @Singleton

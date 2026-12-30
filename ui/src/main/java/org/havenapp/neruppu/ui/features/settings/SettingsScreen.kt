@@ -437,27 +437,54 @@ fun SettingsScreen(
         )
     )
 
-    val matrixFields = listOf(
-        IntegrationField(
-            label = "Homeserver URL",
-            placeholder = "https://matrix.org",
-            value = matrixUiState.homeserverUrl,
-            onValueChange = matrixViewModel::onHomeserverChange
-        ),
-        IntegrationField(
-            label = "Room ID",
-            placeholder = "!abc123:matrix.org",
-            value = matrixUiState.roomId,
-            onValueChange = matrixViewModel::onRoomIdChange
-        ),
-        IntegrationField(
-            label = "Access Token",
-            placeholder = "syt_...",
-            value = matrixUiState.accessToken,
-            onValueChange = matrixViewModel::onTokenChange,
-            isPassword = true
+    val matrixFields = buildList {
+        add(
+            IntegrationField(
+                label = "Homeserver URL",
+                placeholder = "https://matrix.org",
+                value = matrixUiState.homeserverUrl,
+                onValueChange = matrixViewModel::onHomeserverChange,
+                clearOnFocus = matrixUiState.homeserverUrl == "https://matrix.org"
+            )
         )
-    )
+        if (matrixUiState.useTokenMode) {
+            add(
+                IntegrationField(
+                    label = "Access Token",
+                    placeholder = "syt_...",
+                    value = matrixUiState.accessToken,
+                    onValueChange = matrixViewModel::onTokenChange,
+                    isPassword = true
+                )
+            )
+        } else {
+            add(
+                IntegrationField(
+                    label = "Username",
+                    placeholder = "@neruppu-bot:matrix.org",
+                    value = matrixUiState.username,
+                    onValueChange = matrixViewModel::onUsernameChange
+                )
+            )
+            add(
+                IntegrationField(
+                    label = "Password",
+                    placeholder = "Matrix password",
+                    value = matrixUiState.password,
+                    onValueChange = matrixViewModel::onPasswordChange,
+                    isPassword = true
+                )
+            )
+        }
+        add(
+            IntegrationField(
+                label = "Room ID",
+                placeholder = "!abc123:matrix.org",
+                value = matrixUiState.roomId,
+                onValueChange = matrixViewModel::onRoomIdChange
+            )
+        )
+    }
 
     val ntfyFields = listOf(
         IntegrationField(
@@ -1487,7 +1514,20 @@ fun SettingsScreen(
         uiState = matrixUiState,
         actions = matrixViewModel,
         fields = matrixFields,
-        descriptionText = "Provide Matrix credentials to receive real-time alerts on other devices."
+        descriptionText = "Log in with your Matrix account or paste an access token. The password is only used to request a token and is not stored.",
+        matrixExtras = MatrixPopupExtras(
+            useTokenMode = matrixUiState.useTokenMode,
+            onUseTokenModeChange = matrixViewModel::onUseTokenModeChange,
+            loginLoading = matrixUiState.loginLoading,
+            userId = matrixUiState.userId,
+            accessToken = matrixUiState.accessToken,
+            rooms = matrixUiState.rooms,
+            error = matrixUiState.loginError,
+            onLogin = matrixViewModel::login,
+            onRefreshRooms = matrixViewModel::refreshRooms,
+            onSelectRoom = matrixViewModel::selectRoom,
+            onLogout = matrixViewModel::logout
+        )
     )
 
     IntegrationConfigPopup(

@@ -30,12 +30,21 @@ import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
 import org.havenapp.neruppu.domain.transport.AlertTransport
 import org.havenapp.neruppu.domain.model.AlertPayload
 import org.havenapp.neruppu.domain.model.SensorType
+import org.havenapp.neruppu.domain.model.MatrixRoom
+import org.havenapp.neruppu.domain.repository.MatrixAuthRepository
 import javax.inject.Inject
 
 data class MatrixUiState(
-    val homeserverUrl: String = "",
+    val homeserverUrl: String = "https://matrix.org",
+    val useTokenMode: Boolean = false,
     val roomId: String = "",
     val accessToken: String = "",
+    val username: String = "",
+    val password: String = "",
+    val userId: String? = null,
+    val rooms: List<MatrixRoom> = emptyList(),
+    val loginLoading: Boolean = false,
+    val loginError: String? = null,
     override val isSaved: Boolean = false,
     override val isLoading: Boolean = false,
     override val testStatus: TestStatus? = null
@@ -44,12 +53,13 @@ data class MatrixUiState(
 @HiltViewModel
 class MatrixSettingsViewModel @Inject constructor(
     private val configRepository: MatrixConfigRepository,
-    @MatrixTransport private val alertTransport: AlertTransport
+    @MatrixTransport private val alertTransport: AlertTransport,
+    private val matrixAuthRepository: MatrixAuthRepository
 ) : ViewModel(), IntegrationConfigActions {
 
     private val _uiState = MutableStateFlow(
         MatrixUiState(
-            homeserverUrl = configRepository.homeserverUrl,
+            homeserverUrl = configRepository.homeserverUrl.ifBlank { "https://matrix.org" },
             roomId = configRepository.roomId,
             accessToken = configRepository.accessToken,
             isSaved = configRepository.isComplete
@@ -61,12 +71,94 @@ class MatrixSettingsViewModel @Inject constructor(
         _uiState.update { it.copy(homeserverUrl = value) }
     }
 
+    fun onUseTokenModeChange(useToken: Boolean) {
+        _uiState.update { it.copy(useTokenMode = useToken, loginError = null) }
+    }
+
     fun onRoomIdChange(value: String) {
         _uiState.update { it.copy(roomId = value) }
     }
 
     fun onTokenChange(value: String) {
         _uiState.update { it.copy(accessToken = value) }
+    }
+
+    fun onUsernameChange(value: String) {
+        _uiState.update { it.copy(username = value, loginError = null) }
+    }
+
+    fun onPasswordChange(value: String) {
+        _uiState.update { it.copy(password = value, loginError = null) }
+    }
+
+    fun login() {
+        val state = _uiState.value
+        if (state.loginLoading) return
+        if (state.username.isBlank() || state.password.isBlank()) {
+            _uiState.update { it.copy(loginError = "Enter your Matrix username and password") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(loginLoading = true, loginError = null) }
+            val result = matrixAuthRepository.login(state.homeserverUrl, state.username, state.password)
+            result.onSuccess { loggedIn ->
+                _uiState.update {
+                    it.copy(
+                        accessToken = loggedIn.accessToken,
+                        userId = loggedIn.userId,
+                        password = "",
+                        loginLoading = false,
+                        loginError = null
+                    )
+                }
+                refreshRooms()
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        loginLoading = false,
+                        loginError = error.message ?: "Matrix login failed"
+                    )
+                }
+            }
+        }
+    }
+
+    fun refreshRooms() {
+        val state = _uiState.value
+        if (state.accessToken.isBlank()) return
+        viewModelScope.launch {
+            matrixAuthRepository.joinedRooms(state.homeserverUrl, state.accessToken)
+                .onSuccess { rooms ->
+                    _uiState.update { it.copy(rooms = rooms, loginError = null) }
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(loginError = error.message ?: "Unable to list rooms") }
+                }
+        }
+    }
+
+    fun selectRoom(roomId: String) {
+        _uiState.update { it.copy(roomId = roomId) }
+    }
+
+    fun logout() {
+        val state = _uiState.value
+        viewModelScope.launch {
+            if (state.accessToken.isNotBlank()) {
+                matrixAuthRepository.logout(state.homeserverUrl, state.accessToken)
+            }
+            configRepository.clear()
+            _uiState.update {
+                it.copy(
+                    accessToken = "",
+                    roomId = "",
+                    userId = null,
+                    rooms = emptyList(),
+                    isSaved = false,
+                    loginError = null
+                )
+            }
+        }
     }
 
     override fun saveConfig(): Boolean {
