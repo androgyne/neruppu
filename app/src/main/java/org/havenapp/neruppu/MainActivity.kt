@@ -344,10 +344,6 @@ class MainActivity : FragmentActivity() {
             )
         }
         var useFrontCamera by remember { mutableStateOf(cameraLensMode == CameraLensOption.MODE_FRONT) }
-        var showCameraPreview by remember { mutableStateOf(false) }
-        LaunchedEffect(selectedTab) {
-            if (selectedTab != 2) showCameraPreview = false
-        }
         var storageLimitMb by remember {
             mutableStateOf(
                 MediaStorageLimit.sanitize(
@@ -800,11 +796,6 @@ class MainActivity : FragmentActivity() {
                                 videoDurationSeconds = sanitized
                                 prefs.edit().putInt("video_duration_seconds", sanitized).apply()
                             },
-                            cameraPreviewActive = showCameraPreview,
-                            onCameraPreviewToggle = { showCameraPreview = !showCameraPreview },
-                            onCameraPreviewProviderChanged = { provider ->
-                                monitoringService.value?.setCameraPreviewProvider(provider)
-                            }
                         )
                     }
                 }

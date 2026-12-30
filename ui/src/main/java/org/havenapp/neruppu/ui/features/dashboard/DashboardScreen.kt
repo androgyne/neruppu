@@ -98,9 +98,6 @@ fun DashboardScreen(
     val showAccelerometer = capabilities.hasAccelerometer
     val lightRatio = if (lightThresholdLux > 0f) lightDeltaLux / lightThresholdLux else 0f
     var showCameraPreview by remember { mutableStateOf(false) }
-    LaunchedEffect(isMonitoring) {
-        if (!isMonitoring) showCameraPreview = false
-    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -206,7 +203,7 @@ fun DashboardScreen(
             }
         }
 
-        if (showCameraPreview && isMonitoring) {
+        if (showCameraPreview) {
             CameraPreviewDialog(
                 lensLabel = cameraLensLabel,
                 onDismiss = { showCameraPreview = false },
@@ -241,6 +238,11 @@ private fun CameraPreviewDialog(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+                Text(
+                    text = "Camera can be changed in Settings",
+                    color = Neruppu.colors.textSecondary,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         },
         text = {
@@ -304,7 +306,7 @@ fun DashboardTopbar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                if (isMonitoring && onCameraClick != null) {
+                if (onCameraClick != null) {
                     IconButton(
                         onClick = onCameraClick,
                         modifier = Modifier

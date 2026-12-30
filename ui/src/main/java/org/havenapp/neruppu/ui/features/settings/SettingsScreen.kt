@@ -127,7 +127,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.camera.core.Preview as CameraPreview
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -135,7 +134,6 @@ import kotlinx.coroutines.delay
 import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.util.AudioCaptureScope
 import org.havenapp.neruppu.domain.util.AudioDuration
-import org.havenapp.neruppu.ui.components.CameraPreviewBox
 import org.havenapp.neruppu.domain.model.CameraLensOption
 import org.havenapp.neruppu.domain.model.SensorCapabilities
 import org.havenapp.neruppu.domain.util.HeartbeatInterval
@@ -234,9 +232,6 @@ fun SettingsScreen(
     storageLimitMb: Int = MediaStorageLimit.DEFAULT_MB,
     onStorageLimitChange: (Int) -> Unit = {},
     storageUsedBytes: Long = 0L,
-    cameraPreviewActive: Boolean = false,
-    onCameraPreviewToggle: () -> Unit = {},
-    onCameraPreviewProviderChanged: (CameraPreview.SurfaceProvider?) -> Unit = {},
     telegramViewModel: TelegramSettingsViewModel = hiltViewModel(),
     matrixViewModel: MatrixSettingsViewModel = hiltViewModel(),
     ntfyViewModel: NtfySettingsViewModel = hiltViewModel(),
@@ -306,13 +301,6 @@ fun SettingsScreen(
     var showRemovePasswordDialog by remember { mutableStateOf(false) }
     var showLensDialog by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
-
-    LaunchedEffect(cameraPreviewActive) {
-        if (cameraPreviewActive) {
-            delay(150)
-            scrollState.animateScrollTo(scrollState.maxValue)
-        }
-    }
 
     val availableLenses = cameraLensOptions.ifEmpty {
         listOf(CameraLensOption(CameraLensOption.MODE_AUTO, "Rear — Auto (widest available)"))
@@ -1303,36 +1291,6 @@ fun SettingsScreen(
                     onIntervalChange = onHeartbeatIntervalChange
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = onCameraPreviewToggle,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Neruppu.colors.orange),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Neruppu.colors.orange)
-                ) {
-                    Text(
-                        text = if (cameraPreviewActive) "Hide camera preview" else "Show camera preview",
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                if (cameraPreviewActive) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    CameraPreviewBox(
-                        onProvider = onCameraPreviewProviderChanged,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(190.dp)
-                            .background(Neruppu.colors.surface, RoundedCornerShape(12.dp))
-                            .border(0.5.dp, Neruppu.colors.border, RoundedCornerShape(12.dp))
-                    )
-                    Text(
-                        text = "Live preview · $currentLensLabel",
-                        color = Neruppu.colors.textSecondary,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
-                }
             }
         }
     }
