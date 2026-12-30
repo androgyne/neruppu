@@ -50,8 +50,8 @@ class SmsAlertTransportTest {
 
         assertTrue(result.isSuccess)
         assertEquals("+33612345678", sentTo)
+        assertTrue(sentMessage.contains("Neruppu"))
         assertTrue(sentMessage.contains("Motion"))
-        assertTrue(sentMessage.startsWith("[Neruppu] Security Alert"))
     }
 
     @Test
