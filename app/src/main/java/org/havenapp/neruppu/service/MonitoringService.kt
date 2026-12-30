@@ -70,6 +70,7 @@ import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.util.AudioCapturePolicy
 import org.havenapp.neruppu.domain.util.AudioCaptureScope
 import org.havenapp.neruppu.domain.util.AudioDuration
+import org.havenapp.neruppu.domain.util.PhotoCapturePolicy
 import org.havenapp.neruppu.domain.util.PhotoCaptureScope
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
 import org.havenapp.neruppu.domain.repository.MediaStorageRepository
@@ -1304,8 +1305,10 @@ class MonitoringService : LifecycleService() {
         Log.i("MonitoringService", ">>> TRIGGERING EVENT: $type - $description")
         
         // 1. Capture photo bytes if possible
-        val shouldCapturePhoto = savePhotosPref && (
-            photoCaptureScopePref == PhotoCaptureScope.ALL_EVENTS || type == SensorType.CAMERA_MOTION
+        val shouldCapturePhoto = PhotoCapturePolicy.shouldCapture(
+            type,
+            savePhotosPref,
+            photoCaptureScopePref
         )
         val imageBytes: ByteArray? = if (shouldCapturePhoto) {
             try {
