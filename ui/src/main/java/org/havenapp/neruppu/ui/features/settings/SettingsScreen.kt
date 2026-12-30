@@ -155,6 +155,13 @@ import org.havenapp.neruppu.core.ui.theme.*
 
 private const val AUTH_SETTINGS_UNLOCK_TIMEOUT_MS = 60_000L
 
+
+private fun integrationErrorFor(realError: String?, testStatus: TestStatus?): String? {
+    realError?.takeIf { it.isNotBlank() }?.let { return it }
+    val status = testStatus?.takeIf { !it.success } ?: return null
+    return status.error?.takeIf { it.isNotBlank() } ?: "Connection failed"
+}
+
 @Composable
 fun SettingsScreen(
     motionEnabled: Boolean,
@@ -243,6 +250,7 @@ fun SettingsScreen(
     val ntfyUiState by ntfyViewModel.uiState.collectAsState()
     val smsUiState by smsViewModel.uiState.collectAsState()
     val activeTarget by integrationsViewModel.activeTarget.collectAsState()
+    val uploadErrors by integrationsViewModel.uploadErrors.collectAsState()
     val deletePasswordUiState by deletePasswordViewModel.uiState.collectAsState()
     val context = LocalContext.current
 
@@ -1065,6 +1073,7 @@ fun SettingsScreen(
                         label = "Telegram alerts",
                         isConfigured = telegramUiState.isSaved,
                         isActive = activeTarget == AlertTarget.TELEGRAM,
+                        errorText = integrationErrorFor(uploadErrors[AlertTarget.TELEGRAM], telegramUiState.testStatus),
                         onActiveChange = { integrationsViewModel.setIntegrationActive(AlertTarget.TELEGRAM, it) },
                         onClick = { showTelegramConfig = true }
                     )
@@ -1073,6 +1082,7 @@ fun SettingsScreen(
                         label = "Matrix alerts",
                         isConfigured = matrixUiState.isSaved,
                         isActive = activeTarget == AlertTarget.MATRIX,
+                        errorText = integrationErrorFor(uploadErrors[AlertTarget.MATRIX], matrixUiState.testStatus),
                         onActiveChange = { integrationsViewModel.setIntegrationActive(AlertTarget.MATRIX, it) },
                         onClick = { showMatrixConfig = true }
                     )
@@ -1081,6 +1091,7 @@ fun SettingsScreen(
                         label = "ntfy alerts",
                         isConfigured = ntfyUiState.isSaved,
                         isActive = activeTarget == AlertTarget.NTFY,
+                        errorText = integrationErrorFor(uploadErrors[AlertTarget.NTFY], ntfyUiState.testStatus),
                         onActiveChange = { integrationsViewModel.setIntegrationActive(AlertTarget.NTFY, it) },
                         onClick = { showNtfyConfig = true }
                     )
@@ -2045,6 +2056,7 @@ fun IntegrationSettingRow(
     isActive: Boolean = false,
     enabled: Boolean = true,
     statusText: String? = null,
+    errorText: String? = null,
     onActiveChange: (Boolean) -> Unit = {},
     onClick: () -> Unit
 ) {
@@ -2076,6 +2088,16 @@ fun IntegrationSettingRow(
                 color = if (isActive && statusText == null) Neruppu.colors.green else Neruppu.colors.textSecondary,
                 style = MaterialTheme.typography.bodySmall
             )
+            if (!errorText.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = errorText,
+                    color = NeruppuRed,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
         }
         Switch(
             checked = isActive,

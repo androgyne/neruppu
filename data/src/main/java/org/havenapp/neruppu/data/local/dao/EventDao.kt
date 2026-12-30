@@ -88,6 +88,13 @@ interface EventDao {
     @Query("UPDATE events SET uploadStatusValue = 0 WHERE uploadStatusValue = 1")
     suspend fun markPendingUploadsAsLocalOnly(): Int
 
+    @Query("""
+        SELECT * FROM events
+        WHERE uploadTarget = :target AND uploadStatusValue IN (2, 3)
+        ORDER BY timestamp DESC LIMIT 1
+    """)
+    fun observeLatestUploadOutcome(target: String): Flow<EventEntity?>
+
     @Query("SELECT * FROM events ORDER BY timestamp DESC LIMIT 1")
     suspend fun getLastEventEntity(): EventEntity?
 
