@@ -33,6 +33,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -57,10 +58,13 @@ data class IntegrationField(
     val value: String,
     val onValueChange: (String) -> Unit,
     val isPassword: Boolean = false,
-    val helperText: String? = null
+    val helperText: String? = null,
+    val clearOnFocus: Boolean = false
 )
 
 data class MatrixPopupExtras(
+    val useTokenMode: Boolean,
+    val onUseTokenModeChange: (Boolean) -> Unit,
     val loginLoading: Boolean,
     val userId: String?,
     val accessToken: String,
@@ -130,11 +134,44 @@ fun IntegrationConfigPopup(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (integrationType == IntegrationType.MATRIX && matrixExtras != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val loginSelected = !matrixExtras.useTokenMode
+                        OutlinedButton(
+                            onClick = { matrixExtras.onUseTokenModeChange(false) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, if (loginSelected) Neruppu.colors.orange else Neruppu.colors.border),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (loginSelected) Neruppu.colors.orange.copy(alpha = 0.14f) else Color.Transparent,
+                                contentColor = if (loginSelected) Neruppu.colors.orange else Neruppu.colors.textSecondary
+                            )
+                        ) {
+                            Text("Login", fontWeight = FontWeight.SemiBold)
+                        }
+                        OutlinedButton(
+                            onClick = { matrixExtras.onUseTokenModeChange(true) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, if (matrixExtras.useTokenMode) Neruppu.colors.orange else Neruppu.colors.border),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (matrixExtras.useTokenMode) Neruppu.colors.orange.copy(alpha = 0.14f) else Color.Transparent,
+                                contentColor = if (matrixExtras.useTokenMode) Neruppu.colors.orange else Neruppu.colors.textSecondary
+                            )
+                        ) {
+                            Text("Access token", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+
                 fields.forEach { field ->
                     IntegrationFieldInput(field)
                 }
 
-                if (integrationType == IntegrationType.MATRIX && matrixExtras != null) {
+                if (integrationType == IntegrationType.MATRIX && matrixExtras != null && !matrixExtras.useTokenMode) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -417,7 +454,11 @@ private fun IntegrationFieldInput(field: IntegrationField) {
             } else {
                 null
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().onFocusChanged { state ->
+                if (state.isFocused && field.clearOnFocus && field.value.isNotBlank()) {
+                    field.onValueChange("")
+                }
+            },
             shape = RoundedCornerShape(8.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Neruppu.colors.textPrimary,

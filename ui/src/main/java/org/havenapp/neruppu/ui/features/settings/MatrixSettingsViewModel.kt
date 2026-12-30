@@ -35,7 +35,8 @@ import org.havenapp.neruppu.domain.repository.MatrixAuthRepository
 import javax.inject.Inject
 
 data class MatrixUiState(
-    val homeserverUrl: String = "",
+    val homeserverUrl: String = "https://matrix.org",
+    val useTokenMode: Boolean = false,
     val roomId: String = "",
     val accessToken: String = "",
     val username: String = "",
@@ -58,7 +59,7 @@ class MatrixSettingsViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(
         MatrixUiState(
-            homeserverUrl = configRepository.homeserverUrl,
+            homeserverUrl = configRepository.homeserverUrl.ifBlank { "https://matrix.org" },
             roomId = configRepository.roomId,
             accessToken = configRepository.accessToken,
             isSaved = configRepository.isComplete
@@ -68,6 +69,10 @@ class MatrixSettingsViewModel @Inject constructor(
 
     fun onHomeserverChange(value: String) {
         _uiState.update { it.copy(homeserverUrl = value) }
+    }
+
+    fun onUseTokenModeChange(useToken: Boolean) {
+        _uiState.update { it.copy(useTokenMode = useToken, loginError = null) }
     }
 
     fun onRoomIdChange(value: String) {
