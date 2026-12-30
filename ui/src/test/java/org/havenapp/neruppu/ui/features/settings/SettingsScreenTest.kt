@@ -30,6 +30,7 @@ import org.havenapp.neruppu.domain.model.AlertTarget
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
 import org.havenapp.neruppu.domain.repository.AuthProtectionRepository
 import org.havenapp.neruppu.domain.repository.DeletePasswordRepository
+import org.havenapp.neruppu.domain.repository.MatrixAuthRepository
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
 import org.havenapp.neruppu.domain.repository.NtfyConfigRepository
 import org.havenapp.neruppu.domain.repository.SensorRepository
@@ -70,7 +71,8 @@ class SettingsScreenTest {
                     ),
                     matrixViewModel = MatrixSettingsViewModel(
                         configRepository = FakeMatrixConfigRepository(),
-                        alertTransport = FakeAlertTransport()
+                        alertTransport = FakeAlertTransport(),
+                        matrixAuthRepository = mockk<MatrixAuthRepository>(relaxed = true)
                     ),
                     ntfyViewModel = NtfySettingsViewModel(
                         configRepository = FakeNtfyConfigRepository(),
@@ -121,7 +123,8 @@ class SettingsScreenTest {
                     ),
                     matrixViewModel = MatrixSettingsViewModel(
                         configRepository = FakeMatrixConfigRepository(),
-                        alertTransport = FakeAlertTransport()
+                        alertTransport = FakeAlertTransport(),
+                        matrixAuthRepository = mockk<MatrixAuthRepository>(relaxed = true)
                     ),
                     ntfyViewModel = NtfySettingsViewModel(
                         configRepository = FakeNtfyConfigRepository(),

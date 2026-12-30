@@ -17,6 +17,7 @@
 
 package org.havenapp.neruppu.ui.features.settings
 
+import io.mockk.mockk
 import org.havenapp.neruppu.domain.model.AlertPayload
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
 import org.havenapp.neruppu.domain.transport.AlertTransport
@@ -30,7 +31,8 @@ class MatrixSettingsViewModelTest {
     private val configRepository = TestMatrixConfigRepository()
     private val viewModel = MatrixSettingsViewModel(
         configRepository = configRepository,
-        alertTransport = FakeMatrixAlertTransport()
+        alertTransport = FakeMatrixAlertTransport(),
+        matrixAuthRepository = mockk(relaxed = true)
     )
 
     @Test
