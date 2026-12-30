@@ -30,7 +30,11 @@ import android.util.Log
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.json.JsonObject
+import org.havenapp.neruppu.domain.model.MatrixLoginSession
+import org.havenapp.neruppu.domain.model.MatrixRoom
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.net.URLEncoder
@@ -278,6 +282,80 @@ class MatrixApiClient @Inject constructor(
         } else {
             error("Failed to send media event [${response.status}]: $body")
         }
+    }
+
+
+    suspend fun login(homeserverUrl: String, username: String, password: String): Result<MatrixLoginSession> = runCatching {
+        val base = baseUrlOf(homeserverUrl)
+        val response = client.post("$base/_matrix/client/v3/login") {
+            header("Accept", "application/json")
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("type", JsonPrimitive("m.login.password"))
+                put("identifier", buildJsonObject {
+                    put("type", JsonPrimitive("m.id.user"))
+                    put("user", JsonPrimitive(username.trim()))
+                })
+                put("password", JsonPrimitive(password))
+                put("initial_device_display_name", JsonPrimitive("Neruppu"))
+            })
+        }
+        val body = response.body<JsonObject>()
+        if (response.status.value !in 200..299) {
+            val detail = body["error"]?.jsonPrimitive?.contentOrNull ?: response.status.description
+            error("Matrix login failed [${response.status.value}]: $detail")
+        }
+        val token = body["access_token"]?.jsonPrimitive?.contentOrNull
+            ?: error("Matrix login failed: missing access_token")
+        MatrixLoginSession(
+            accessToken = token,
+            userId = body["user_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        )
+    }.onFailure { if (BuildConfig.DEBUG) Log.e("MatrixApiClient", "Matrix login failed", it) }
+
+    suspend fun joinedRooms(homeserverUrl: String, accessToken: String): Result<List<MatrixRoom>> = runCatching {
+        val base = baseUrlOf(homeserverUrl)
+        val response = client.get("$base/_matrix/client/v3/joined_rooms") {
+            header("Authorization", "Bearer $accessToken")
+            header("Accept", "application/json")
+        }
+        val body = response.body<JsonObject>()
+        if (response.status.value !in 200..299) {
+            val detail = body["error"]?.jsonPrimitive?.contentOrNull ?: response.status.description
+            error("Unable to list Matrix rooms [${response.status.value}]: $detail")
+        }
+        val ids = body["joined_rooms"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
+        ids.map { roomId ->
+            val name = runCatching {
+                val nameResponse = client.get("$base/_matrix/client/v3/rooms/${encodeMatrixIdForPath(roomId)}/state/m.room.name") {
+                    header("Authorization", "Bearer $accessToken")
+                    header("Accept", "application/json")
+                }
+                val nameBody = nameResponse.body<JsonObject>()
+                if (nameResponse.status.value in 200..299) {
+                    nameBody["name"]?.jsonPrimitive?.contentOrNull
+                } else null
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+            MatrixRoom(roomId, name ?: roomId)
+        }
+    }.onFailure { if (BuildConfig.DEBUG) Log.e("MatrixApiClient", "Unable to list Matrix rooms", it) }
+
+    suspend fun logout(homeserverUrl: String, accessToken: String): Result<Unit> = runCatching {
+        val base = baseUrlOf(homeserverUrl)
+        val response = client.post("$base/_matrix/client/v3/logout") {
+            header("Authorization", "Bearer $accessToken")
+            header("Accept", "application/json")
+            contentType(ContentType.Application.Json)
+            setBody("{}")
+        }
+        if (response.status.value !in 200..299) error("Matrix logout failed [${response.status.value}]")
+    }
+
+    private fun baseUrlOf(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) error("Matrix homeserver URL is empty")
+        val withScheme = if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) trimmed else "https://$trimmed"
+        return withScheme.trimEnd('/')
     }
 
     suspend fun testConnection(): Result<Unit> = runCatching {

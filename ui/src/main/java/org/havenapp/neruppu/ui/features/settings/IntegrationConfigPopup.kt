@@ -60,6 +60,18 @@ data class IntegrationField(
     val helperText: String? = null
 )
 
+data class MatrixPopupExtras(
+    val loginLoading: Boolean,
+    val userId: String?,
+    val accessToken: String,
+    val rooms: List<org.havenapp.neruppu.domain.model.MatrixRoom>,
+    val error: String?,
+    val onLogin: () -> Unit,
+    val onRefreshRooms: () -> Unit,
+    val onSelectRoom: (String) -> Unit,
+    val onLogout: () -> Unit
+)
+
 data class NtfyPopupExtras(
     val attachMedia: Boolean,
     val onAttachMediaChange: (Boolean) -> Unit,
@@ -90,6 +102,7 @@ fun IntegrationConfigPopup(
     fields: List<IntegrationField>,
     descriptionText: String,
     ntfyExtras: NtfyPopupExtras? = null,
+    matrixExtras: MatrixPopupExtras? = null,
     showMockMessage: Boolean = true,
     testButtonLabel: String = "Test connection",
     mockButtonLabel: String = "Send mock alert",
@@ -119,6 +132,49 @@ fun IntegrationConfigPopup(
             ) {
                 fields.forEach { field ->
                     IntegrationFieldInput(field)
+                }
+
+                if (integrationType == IntegrationType.MATRIX && matrixExtras != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = matrixExtras.onLogin,
+                            enabled = !matrixExtras.loginLoading,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(if (matrixExtras.loginLoading) "Logging in…" else "Log in", fontWeight = FontWeight.SemiBold)
+                        }
+                        OutlinedButton(
+                            onClick = matrixExtras.onRefreshRooms,
+                            enabled = matrixExtras.accessToken.isNotBlank(),
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Refresh rooms", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    matrixExtras.userId?.takeIf { it.isNotBlank() }?.let { userId ->
+                        Text("Connected as $userId", color = Neruppu.colors.green, style = MaterialTheme.typography.bodySmall)
+                    }
+                    matrixExtras.error?.let { error ->
+                        Text(error, color = Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (matrixExtras.rooms.isNotEmpty()) {
+                        Text("Choose a room", color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        matrixExtras.rooms.forEach { room ->
+                            TextButton(onClick = { matrixExtras.onSelectRoom(room.roomId) }) {
+                                Text(room.displayName, color = Neruppu.colors.orange)
+                            }
+                        }
+                    }
+                    if (matrixExtras.accessToken.isNotBlank()) {
+                        TextButton(onClick = matrixExtras.onLogout) {
+                            Text("Log out", color = Neruppu.colors.red)
+                        }
+                    }
                 }
 
                 if (integrationType == IntegrationType.NTFY && ntfyExtras != null) {
