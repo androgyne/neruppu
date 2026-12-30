@@ -21,6 +21,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -428,6 +430,13 @@ fun IntegrationConfigPopup(
 private fun IntegrationFieldInput(field: IntegrationField) {
     val isVisibleState = remember(field.label) { mutableStateOf(false) }
     val isVisible = if (field.isPassword) isVisibleState.value else true
+    val interactionSource = remember(field.label) { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    LaunchedEffect(focused, field.clearOnFocus) {
+        if (focused && field.clearOnFocus && field.value.isNotBlank()) {
+            field.onValueChange("")
+        }
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -454,11 +463,8 @@ private fun IntegrationFieldInput(field: IntegrationField) {
             } else {
                 null
             },
-            modifier = Modifier.fillMaxWidth().onFocusChanged { state ->
-                if (state.isFocused && field.clearOnFocus && field.value.isNotBlank()) {
-                    field.onValueChange("")
-                }
-            },
+            interactionSource = interactionSource,
+            modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Neruppu.colors.textPrimary,
