@@ -42,6 +42,10 @@ class AuthProtectionStore @Inject constructor(
         get() = prefs.getBoolean(KEY_EVENTS, false)
         set(value) = prefs.edit().putBoolean(KEY_EVENTS, value).apply()
 
+    override var useBiometric: Boolean
+        get() = prefs.getBoolean(KEY_BIOMETRIC, true)
+        set(value) = prefs.edit().putBoolean(KEY_BIOMETRIC, value).apply()
+
     override fun resetProtection() {
         prefs.edit()
             .putBoolean(KEY_CLEAR, false)
@@ -54,5 +58,6 @@ class AuthProtectionStore @Inject constructor(
         const val KEY_CLEAR = "auth_protect_clear"
         const val KEY_STOP = "auth_protect_stop"
         const val KEY_EVENTS = "auth_protect_events"
+        const val KEY_BIOMETRIC = "auth_use_biometric"
     }
 }

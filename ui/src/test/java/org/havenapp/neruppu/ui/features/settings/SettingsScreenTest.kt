@@ -144,6 +144,61 @@ class SettingsScreenTest {
 
         composeTestRule.onNodeWithText("Motion detection").assertIsDisplayed()
     }
+
+    @Test
+    fun TC_SETTINGS_UI_03_authenticationShowsFingerprintCheckbox() {
+        composeTestRule.setContent {
+            MaterialTheme {
+                AuthenticationSection(
+                    hasCode = true,
+                    protectClearing = true,
+                    protectStopping = false,
+                    protectEvents = false,
+                    useBiometric = true,
+                    expanded = true,
+                    unlockedSecondsRemaining = 42,
+                    onToggleExpanded = {},
+                    onSetCode = {},
+                    onChangeCode = {},
+                    onRemoveCode = {},
+                    onProtectClearingChange = {},
+                    onProtectStoppingChange = {},
+                    onProtectEventsChange = {},
+                    onUseBiometricChange = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Use fingerprint").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Fingerprint is used first when available. Otherwise enter your code.").assertIsDisplayed()
+    }
+
+    @Test
+    fun TC_SETTINGS_UI_04_authenticationShowsCodeOnlyHintWhenFingerprintOff() {
+        composeTestRule.setContent {
+            MaterialTheme {
+                AuthenticationSection(
+                    hasCode = true,
+                    protectClearing = true,
+                    protectStopping = false,
+                    protectEvents = false,
+                    useBiometric = false,
+                    expanded = true,
+                    unlockedSecondsRemaining = 42,
+                    onToggleExpanded = {},
+                    onSetCode = {},
+                    onChangeCode = {},
+                    onRemoveCode = {},
+                    onProtectClearingChange = {},
+                    onProtectStoppingChange = {},
+                    onProtectEventsChange = {},
+                    onUseBiometricChange = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Fingerprint is off. Enter your code to verify protected actions.").assertIsDisplayed()
+    }
 }
 
 private class FakeTelegramConfigRepository : TelegramConfigRepository {
@@ -187,6 +242,7 @@ private class FakeDeletePasswordRepository : DeletePasswordRepository {
     override fun hasPassword(): Boolean = false
     override fun setPassword(password: String) {}
     override fun verifyPassword(password: String): Boolean = true
+    override fun clearPassword() {}
     override fun removePassword(oldPassword: String): Boolean = true
 }
 
@@ -194,5 +250,6 @@ private class SettingsFakeAuthProtectionRepository : AuthProtectionRepository {
     override var protectClearing: Boolean = true
     override var protectStopping: Boolean = false
     override var protectEvents: Boolean = false
+    override var useBiometric: Boolean = true
     override fun resetProtection() {}
 }

@@ -93,6 +93,45 @@ class DeletePasswordSettingsViewModelTest {
     }
 
     @Test
+    fun `TC-SET-06 use biometric can be toggled once a code exists`() = runTest(testDispatcher) {
+        every { deletePasswordRepository.hasPassword() } returns true
+        val authProtectionRepository = FakeAuthProtectionRepository()
+        viewModel = DeletePasswordSettingsViewModel(deletePasswordRepository, authProtectionRepository)
+
+        assertTrue(viewModel.uiState.value.useBiometric)
+        viewModel.setUseBiometric(false)
+
+        assertFalse(viewModel.uiState.value.useBiometric)
+        assertFalse(authProtectionRepository.useBiometric)
+    }
+
+    @Test
+    fun `TC-SET-07 use biometric is ignored when no code exists`() = runTest(testDispatcher) {
+        val authProtectionRepository = FakeAuthProtectionRepository()
+        viewModel = DeletePasswordSettingsViewModel(deletePasswordRepository, authProtectionRepository)
+
+        viewModel.setUseBiometric(false)
+
+        assertTrue(viewModel.uiState.value.useBiometric)
+        assertTrue(authProtectionRepository.useBiometric)
+    }
+
+    @Test
+    fun `TC-SET-08 removing code keeps use biometric preference`() = runTest(testDispatcher) {
+        every { deletePasswordRepository.hasPassword() } returns true
+        every { deletePasswordRepository.removePassword(any()) } returns true
+        val authProtectionRepository = FakeAuthProtectionRepository().apply { useBiometric = false }
+        viewModel = DeletePasswordSettingsViewModel(deletePasswordRepository, authProtectionRepository)
+
+        viewModel.removePassword("old") {}
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.hasPassword)
+        assertFalse(viewModel.uiState.value.useBiometric)
+        assertFalse(authProtectionRepository.useBiometric)
+    }
+
+    @Test
     fun `TC-SET-05 setup password rejects non-digit code`() = runTest(testDispatcher) {
         viewModel.setPassword("12ab", "12ab") {}
         advanceUntilIdle()
@@ -121,8 +160,10 @@ private class FakeAuthProtectionRepository : AuthProtectionRepository {
     override var protectClearing: Boolean = true
     override var protectStopping: Boolean = false
     override var protectEvents: Boolean = false
+    override var useBiometric: Boolean = true
     override fun resetProtection() {
         protectClearing = false
         protectStopping = false
+        protectEvents = false
     }
 }

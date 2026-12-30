@@ -20,5 +20,6 @@ interface AuthProtectionRepository {
     var protectClearing: Boolean
     var protectStopping: Boolean
     var protectEvents: Boolean
+    var useBiometric: Boolean
     fun resetProtection()
 }

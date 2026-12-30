@@ -79,6 +79,8 @@ import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -351,7 +353,7 @@ fun SettingsScreen(
             authSectionExpanded = true
         } else {
             val activity = context as? FragmentActivity
-            if (activity != null && BiometricAuth.isAvailable(context)) {
+            if (activity != null && deletePasswordUiState.useBiometric && BiometricAuth.isAvailable(context)) {
                 BiometricAuth.authenticate(
                     activity = activity,
                     title = "Verify to change authentication",
@@ -1058,6 +1060,7 @@ fun SettingsScreen(
                     protectClearing = deletePasswordUiState.protectClearing,
                     protectStopping = deletePasswordUiState.protectStopping,
                     protectEvents = deletePasswordUiState.protectEvents,
+                    useBiometric = deletePasswordUiState.useBiometric,
                     expanded = authSectionExpanded,
                     unlockedSecondsRemaining = authLockRemainingSeconds,
                     onToggleExpanded = {
@@ -1078,6 +1081,9 @@ fun SettingsScreen(
                     },
                     onProtectEventsChange = { enabled ->
                         if (isAuthUnlocked()) deletePasswordViewModel.setProtectEvents(enabled) else lockAuthSection()
+                    },
+                    onUseBiometricChange = { enabled ->
+                        if (isAuthUnlocked()) deletePasswordViewModel.setUseBiometric(enabled) else lockAuthSection()
                     }
                 )
 
@@ -1548,6 +1554,7 @@ fun AuthenticationSection(
     protectClearing: Boolean,
     protectStopping: Boolean,
     protectEvents: Boolean,
+    useBiometric: Boolean,
     expanded: Boolean,
     unlockedSecondsRemaining: Int,
     onToggleExpanded: () -> Unit,
@@ -1556,7 +1563,8 @@ fun AuthenticationSection(
     onRemoveCode: () -> Unit,
     onProtectClearingChange: (Boolean) -> Unit,
     onProtectStoppingChange: (Boolean) -> Unit,
-    onProtectEventsChange: (Boolean) -> Unit
+    onProtectEventsChange: (Boolean) -> Unit,
+    onUseBiometricChange: (Boolean) -> Unit
 ) {
     val protectedAreas = buildList {
         if (protectClearing) add("clearing")
@@ -1739,8 +1747,10 @@ fun AuthenticationSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color(0xFFFFF3EC), RoundedCornerShape(8.dp))
+                        .clickable(enabled = hasCode) { onUseBiometricChange(!useBiometric) }
+                        .alpha(if (hasCode) 1f else 0.55f)
                         .padding(10.dp),
-                    verticalAlignment = Alignment.Top
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         Icons.Default.Fingerprint,
@@ -1749,15 +1759,36 @@ fun AuthenticationSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        if (hasCode) {
-                            "Fingerprint is used first when available. If not, enter your code instead."
-                        } else {
-                            "Set a code first to choose what to protect. Then fingerprint is used first when available."
-                        },
-                        color = Neruppu.colors.textSecondary,
-                        style = MaterialTheme.typography.bodySmall,
-                        lineHeight = 16.sp
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Use fingerprint",
+                            color = Neruppu.colors.textPrimary,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            when {
+                                !hasCode -> "Set a code first to choose what to protect."
+                                useBiometric -> "Fingerprint is used first when available. Otherwise enter your code."
+                                else -> "Fingerprint is off. Enter your code to verify protected actions."
+                            },
+                            color = Neruppu.colors.textSecondary,
+                            style = MaterialTheme.typography.bodySmall,
+                            lineHeight = 16.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Checkbox(
+                        checked = useBiometric,
+                        onCheckedChange = onUseBiometricChange,
+                        enabled = hasCode,
+                        modifier = Modifier.scale(0.85f),
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = Neruppu.colors.orange,
+                            uncheckedColor = Neruppu.colors.textSecondary,
+                            checkmarkColor = Color.White
+                        )
                     )
                 }
             }

@@ -420,7 +420,7 @@ class MainActivity : FragmentActivity() {
                 performVerifiedStop()
             } else {
                 val activity = context as? FragmentActivity
-                if (activity != null && BiometricAuth.isAvailable(context)) {
+                if (activity != null && authProtectionRepository.useBiometric && BiometricAuth.isAvailable(context)) {
                     BiometricAuth.authenticate(
                         activity = activity,
                         title = "Verify to stop guarding",
@@ -449,7 +449,7 @@ class MainActivity : FragmentActivity() {
                 selectedTab = 1
             } else {
                 val activity = context as? FragmentActivity
-                if (activity != null && BiometricAuth.isAvailable(context)) {
+                if (activity != null && authProtectionRepository.useBiometric && BiometricAuth.isAvailable(context)) {
                     BiometricAuth.authenticate(
                         activity = activity,
                         title = "Verify to view past events",

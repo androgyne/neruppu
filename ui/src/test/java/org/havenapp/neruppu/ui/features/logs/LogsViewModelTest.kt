@@ -35,6 +35,7 @@ import org.havenapp.neruppu.domain.model.Event
 import org.havenapp.neruppu.domain.model.EvidenceItem
 import org.havenapp.neruppu.domain.model.EvidenceKind
 import org.havenapp.neruppu.domain.model.SensorType
+import org.havenapp.neruppu.domain.repository.AuthProtectionRepository
 import org.havenapp.neruppu.domain.repository.MediaExportRepository
 import org.havenapp.neruppu.domain.repository.SensorRepository
 import org.havenapp.neruppu.domain.usecase.ClearEventsResult
@@ -55,6 +56,7 @@ class LogsViewModelTest {
     private val hasDeletePasswordUseCase = mockk<HasDeletePasswordUseCase>()
     private val clearEventsWithPasswordUseCase = mockk<ClearEventsWithPasswordUseCase>()
     private val mediaExportRepository = mockk<MediaExportRepository>(relaxed = true)
+    private val authProtectionRepository = mockk<AuthProtectionRepository>()
 
     private lateinit var viewModel: LogsViewModel
 
@@ -63,11 +65,14 @@ class LogsViewModelTest {
         Dispatchers.setMain(testDispatcher)
         every { sensorRepository.getEvents(any()) } returns flowOf(PagingData.empty<Event>())
         every { sensorRepository.getEvidence(any()) } returns flowOf(emptyList())
+        every { clearEventsWithPasswordUseCase.isClearingProtected() } returns false
+        every { authProtectionRepository.useBiometric } returns true
         viewModel = LogsViewModel(
             sensorRepository = sensorRepository,
             hasDeletePasswordUseCase = hasDeletePasswordUseCase,
             clearEventsWithPasswordUseCase = clearEventsWithPasswordUseCase,
-            mediaExportRepository = mediaExportRepository
+            mediaExportRepository = mediaExportRepository,
+            authProtectionRepository = authProtectionRepository
         )
     }
 
@@ -77,27 +82,41 @@ class LogsViewModelTest {
     }
 
     @Test
-    fun `TC-LOGS-01 requestDelete opens password dialog when password exists`() = runTest(testDispatcher) {
-        every { hasDeletePasswordUseCase.execute() } returns true
+    fun `TC-LOGS-01 requestDelete opens biometric prompt when clearing is protected`() = runTest(testDispatcher) {
+        every { clearEventsWithPasswordUseCase.isClearingProtected() } returns true
+        every { authProtectionRepository.useBiometric } returns true
 
         viewModel.requestDelete()
 
-        assertTrue(viewModel.deleteState.value.showPasswordDialog)
+        assertTrue(viewModel.deleteState.value.showBiometricPrompt)
+        assertFalse(viewModel.deleteState.value.showPasswordDialog)
         assertFalse(viewModel.deleteState.value.isDeleting)
         assertEquals(null, viewModel.deleteState.value.deleteMessage)
     }
 
     @Test
-    fun `TC-LOGS-02 requestDelete clears logs directly when password is missing`() = runTest(testDispatcher) {
-        every { hasDeletePasswordUseCase.execute() } returns false
-        coEvery { clearEventsWithPasswordUseCase.execute("") } returns ClearEventsResult.Success
+    fun `TC-LOGS-01b requestDelete opens code dialog directly when biometric is disabled`() = runTest(testDispatcher) {
+        every { clearEventsWithPasswordUseCase.isClearingProtected() } returns true
+        every { authProtectionRepository.useBiometric } returns false
+
+        viewModel.requestDelete()
+
+        assertFalse(viewModel.deleteState.value.showBiometricPrompt)
+        assertTrue(viewModel.deleteState.value.showPasswordDialog)
+        assertFalse(viewModel.deleteState.value.isDeleting)
+    }
+
+    @Test
+    fun `TC-LOGS-02 requestDelete clears logs directly when clearing is not protected`() = runTest(testDispatcher) {
+        every { clearEventsWithPasswordUseCase.isClearingProtected() } returns false
+        coEvery { clearEventsWithPasswordUseCase.clearAuthenticated() } returns ClearEventsResult.Success
 
         viewModel.requestDelete()
 
         assertFalse(viewModel.deleteState.value.showPasswordDialog)
         assertFalse(viewModel.deleteState.value.isDeleting)
         assertTrue(viewModel.deleteState.value.deleteMessage is LogsDeleteMessage.Success)
-        coVerify { clearEventsWithPasswordUseCase.execute("") }
+        coVerify { clearEventsWithPasswordUseCase.clearAuthenticated() }
     }
 
     @Test
@@ -121,7 +140,7 @@ class LogsViewModelTest {
         assertFalse(viewModel.deleteState.value.isDeleting)
         assertTrue(viewModel.deleteState.value.deleteMessage is LogsDeleteMessage.Error)
         assertEquals(
-            "Password is incorrect.",
+            "Code is incorrect.",
             (viewModel.deleteState.value.deleteMessage as LogsDeleteMessage.Error).text
         )
     }

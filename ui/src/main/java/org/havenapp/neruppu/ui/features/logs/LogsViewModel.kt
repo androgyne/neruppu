@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import org.havenapp.neruppu.domain.model.Event
 import org.havenapp.neruppu.domain.model.EvidenceItem
 import org.havenapp.neruppu.domain.model.EvidenceKind
+import org.havenapp.neruppu.domain.repository.AuthProtectionRepository
 import org.havenapp.neruppu.domain.repository.MediaExportRepository
 import org.havenapp.neruppu.domain.repository.SensorRepository
 import org.havenapp.neruppu.domain.usecase.ClearEventsResult
@@ -39,7 +40,8 @@ class LogsViewModel @Inject constructor(
     private val sensorRepository: SensorRepository,
     private val hasDeletePasswordUseCase: HasDeletePasswordUseCase,
     private val clearEventsWithPasswordUseCase: ClearEventsWithPasswordUseCase,
-    private val mediaExportRepository: MediaExportRepository
+    private val mediaExportRepository: MediaExportRepository,
+    private val authProtectionRepository: AuthProtectionRepository
 ) : ViewModel() {
 
     private val _filter = MutableStateFlow("All")
@@ -186,7 +188,11 @@ class LogsViewModel @Inject constructor(
 
     fun requestDelete() {
         if (clearEventsWithPasswordUseCase.isClearingProtected()) {
-            _deleteState.value = LogsDeleteUiState(showBiometricPrompt = true, deleteMessage = null)
+            _deleteState.value = if (authProtectionRepository.useBiometric) {
+                LogsDeleteUiState(showBiometricPrompt = true, deleteMessage = null)
+            } else {
+                LogsDeleteUiState(showPasswordDialog = true, deleteMessage = null)
+            }
         } else {
             clearLogsAfterAuth()
         }

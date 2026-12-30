@@ -34,6 +34,7 @@ data class DeletePasswordUiState(
     val protectClearing: Boolean = false,
     val protectStopping: Boolean = false,
     val protectEvents: Boolean = false,
+    val useBiometric: Boolean = true,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null
@@ -52,7 +53,8 @@ class DeletePasswordSettingsViewModel @Inject constructor(
             },
             protectClearing = authProtectionRepository.protectClearing,
             protectStopping = authProtectionRepository.protectStopping,
-            protectEvents = authProtectionRepository.protectEvents
+            protectEvents = authProtectionRepository.protectEvents,
+            useBiometric = authProtectionRepository.useBiometric
         )
     )
     val uiState: StateFlow<DeletePasswordUiState> = _uiState.asStateFlow()
@@ -191,6 +193,12 @@ class DeletePasswordSettingsViewModel @Inject constructor(
         if (!_uiState.value.hasPassword) return
         authProtectionRepository.protectEvents = enabled
         _uiState.update { it.copy(protectEvents = enabled) }
+    }
+
+    fun setUseBiometric(enabled: Boolean) {
+        if (!_uiState.value.hasPassword) return
+        authProtectionRepository.useBiometric = enabled
+        _uiState.update { it.copy(useBiometric = enabled) }
     }
 
     fun verifyCode(code: String): Boolean = runCatching {
