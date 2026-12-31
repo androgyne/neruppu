@@ -238,7 +238,7 @@ fun IntegrationConfigPopup(
                         Text(error, color = Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
                     }
                     if (matrixExtras.rooms.isNotEmpty()) {
-                        Text("Choose a room", color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text("Choose a room · Room ID fills automatically", color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                         matrixExtras.rooms.forEach { room ->
                             val selected = matrixExtras.selectedRoomId == room.roomId
                             Surface(

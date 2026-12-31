@@ -473,7 +473,12 @@ fun SettingsScreen(
                 label = "Room ID",
                 placeholder = "!abc123:matrix.org",
                 value = matrixUiState.roomId,
-                onValueChange = matrixViewModel::onRoomIdChange
+                onValueChange = matrixViewModel::onRoomIdChange,
+                helperText = if (matrixUiState.useTokenMode) {
+                    "Paste the room ID, or use the room list after connecting."
+                } else {
+                    "Filled automatically when you choose or create a room below, or you can paste it manually."
+                }
             )
         )
     }
