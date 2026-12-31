@@ -18,6 +18,9 @@
 package org.havenapp.neruppu.ui.features.settings
 
 import org.havenapp.neruppu.domain.model.AlertPayload
+import org.havenapp.neruppu.domain.model.MatrixLoginSession
+import org.havenapp.neruppu.domain.model.MatrixRoom
+import org.havenapp.neruppu.domain.repository.MatrixAuthRepository
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
 import org.havenapp.neruppu.domain.transport.AlertTransport
 import org.junit.Assert.assertEquals
@@ -30,7 +33,8 @@ class MatrixSettingsViewModelTest {
     private val configRepository = TestMatrixConfigRepository()
     private val viewModel = MatrixSettingsViewModel(
         configRepository = configRepository,
-        alertTransport = FakeMatrixAlertTransport()
+        alertTransport = FakeMatrixAlertTransport(),
+        matrixAuthRepository = TestMatrixAuthRepository()
     )
 
     @Test
@@ -68,12 +72,14 @@ private class TestMatrixConfigRepository : MatrixConfigRepository {
     override var homeserverUrl: String = ""
     override var roomId: String = ""
     override var accessToken: String = ""
+    override var userId: String = ""
     override val isComplete: Boolean
         get() = homeserverUrl.isNotBlank() && roomId.isNotBlank() && accessToken.isNotBlank()
     override fun clear() {
         homeserverUrl = ""
         roomId = ""
         accessToken = ""
+        userId = ""
     }
 }
 
@@ -82,4 +88,17 @@ private class FakeMatrixAlertTransport : AlertTransport {
     override val attachesMedia: Boolean = true
     override suspend fun send(payload: AlertPayload): Result<Unit> = Result.success(Unit)
     override suspend fun testConnection(): Result<Unit> = Result.success(Unit)
+}
+
+private class TestMatrixAuthRepository : MatrixAuthRepository {
+    override suspend fun login(homeserverUrl: String, username: String, password: String): Result<MatrixLoginSession> =
+        Result.failure(UnsupportedOperationException())
+    override suspend fun joinedRooms(homeserverUrl: String, accessToken: String): Result<List<MatrixRoom>> =
+        Result.failure(UnsupportedOperationException())
+    override suspend fun createRoom(homeserverUrl: String, accessToken: String, name: String): Result<MatrixRoom> =
+        Result.failure(UnsupportedOperationException())
+    override suspend fun inviteUser(homeserverUrl: String, accessToken: String, roomId: String, userId: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
+    override suspend fun logout(homeserverUrl: String, accessToken: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
 }

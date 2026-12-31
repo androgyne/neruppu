@@ -26,6 +26,9 @@ import io.mockk.mockk
 import io.mockk.coEvery
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.havenapp.neruppu.domain.model.AlertTarget
+import org.havenapp.neruppu.domain.model.MatrixLoginSession
+import org.havenapp.neruppu.domain.model.MatrixRoom
+import org.havenapp.neruppu.domain.repository.MatrixAuthRepository
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
 import org.havenapp.neruppu.domain.repository.AuthProtectionRepository
 import org.havenapp.neruppu.domain.repository.DeletePasswordRepository
@@ -68,7 +71,8 @@ class SettingsScreenTest {
                     ),
                     matrixViewModel = MatrixSettingsViewModel(
                         configRepository = FakeMatrixConfigRepository(),
-                        alertTransport = FakeAlertTransport()
+                        alertTransport = FakeAlertTransport(),
+                        matrixAuthRepository = SettingsFakeMatrixAuthRepository()
                     ),
                     ntfyViewModel = NtfySettingsViewModel(
                         configRepository = FakeNtfyConfigRepository(),
@@ -116,7 +120,8 @@ class SettingsScreenTest {
                     ),
                     matrixViewModel = MatrixSettingsViewModel(
                         configRepository = FakeMatrixConfigRepository(),
-                        alertTransport = FakeAlertTransport()
+                        alertTransport = FakeAlertTransport(),
+                        matrixAuthRepository = SettingsFakeMatrixAuthRepository()
                     ),
                     ntfyViewModel = NtfySettingsViewModel(
                         configRepository = FakeNtfyConfigRepository(),
@@ -149,6 +154,7 @@ private class FakeMatrixConfigRepository : MatrixConfigRepository {
     override var homeserverUrl: String = ""
     override var roomId: String = ""
     override var accessToken: String = ""
+    override var userId: String = ""
     override val isComplete: Boolean = false
     override fun clear() {}
 }
@@ -180,6 +186,20 @@ private class FakeDeletePasswordRepository : DeletePasswordRepository {
     override fun setPassword(password: String) {}
     override fun verifyPassword(password: String): Boolean = true
     override fun removePassword(oldPassword: String): Boolean = true
+    override fun clearPassword() {}
+}
+
+private class SettingsFakeMatrixAuthRepository : MatrixAuthRepository {
+    override suspend fun login(homeserverUrl: String, username: String, password: String): Result<MatrixLoginSession> =
+        Result.failure(UnsupportedOperationException())
+    override suspend fun joinedRooms(homeserverUrl: String, accessToken: String): Result<List<MatrixRoom>> =
+        Result.failure(UnsupportedOperationException())
+    override suspend fun createRoom(homeserverUrl: String, accessToken: String, name: String): Result<MatrixRoom> =
+        Result.failure(UnsupportedOperationException())
+    override suspend fun inviteUser(homeserverUrl: String, accessToken: String, roomId: String, userId: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
+    override suspend fun logout(homeserverUrl: String, accessToken: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
 }
 
 private class SettingsFakeAuthProtectionRepository : AuthProtectionRepository {
