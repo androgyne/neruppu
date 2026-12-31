@@ -340,6 +340,22 @@ class MatrixApiClient @Inject constructor(
         }
     }.onFailure { if (BuildConfig.DEBUG) Log.e("MatrixApiClient", "Unable to list Matrix rooms", it) }
 
+    suspend fun inviteUser(homeserverUrl: String, accessToken: String, roomId: String, userId: String): Result<Unit> = runCatching {
+        val base = baseUrlOf(homeserverUrl)
+        val encodedRoomId = encodeMatrixIdForPath(roomId)
+        val response = client.post("$base/_matrix/client/v3/rooms/$encodedRoomId/invite") {
+            header("Authorization", "Bearer $accessToken")
+            header("Accept", "application/json")
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("user_id", JsonPrimitive(userId.trim())) })
+        }
+        if (response.status.value !in 200..299) {
+            val body = runCatching { response.body<JsonObject>() }.getOrNull()
+            val detail = body?.get("error")?.jsonPrimitive?.contentOrNull ?: response.status.description
+            error("Unable to invite Matrix user [${response.status.value}]: $detail")
+        }
+    }
+
     suspend fun createRoom(homeserverUrl: String, accessToken: String, name: String): Result<MatrixRoom> = runCatching {
         val base = baseUrlOf(homeserverUrl)
         val response = client.post("$base/_matrix/client/v3/createRoom") {

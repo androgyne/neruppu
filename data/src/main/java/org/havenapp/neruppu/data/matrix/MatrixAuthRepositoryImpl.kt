@@ -19,6 +19,9 @@ class MatrixAuthRepositoryImpl @Inject constructor(
     override suspend fun createRoom(homeserverUrl: String, accessToken: String, name: String): Result<MatrixRoom> =
         apiClient.createRoom(homeserverUrl, accessToken, name)
 
+    override suspend fun inviteUser(homeserverUrl: String, accessToken: String, roomId: String, userId: String): Result<Unit> =
+        apiClient.inviteUser(homeserverUrl, accessToken, roomId, userId)
+
     override suspend fun logout(homeserverUrl: String, accessToken: String): Result<Unit> =
         apiClient.logout(homeserverUrl, accessToken)
 }

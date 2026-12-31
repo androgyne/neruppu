@@ -71,6 +71,11 @@ data class MatrixPopupExtras(
     val loginLoading: Boolean,
     val creatingRoom: Boolean,
     val onCreateRoom: () -> Unit,
+    val inviteUserId: String,
+    val inviting: Boolean,
+    val inviteStatus: String?,
+    val onInviteUserChange: (String) -> Unit,
+    val onInviteUser: () -> Unit,
     val userId: String?,
     val accessToken: String,
     val rooms: List<org.havenapp.neruppu.domain.model.MatrixRoom>,
@@ -233,6 +238,49 @@ fun IntegrationConfigPopup(
                             style = MaterialTheme.typography.bodySmall,
                             lineHeight = 16.sp
                         )
+                        if (matrixExtras.selectedRoomId.isNotBlank()) {
+                            Text(
+                                text = "Invite another Matrix account to this room",
+                                color = Neruppu.colors.textPrimary,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                            OutlinedTextField(
+                                value = matrixExtras.inviteUserId,
+                                onValueChange = matrixExtras.onInviteUserChange,
+                                label = { Text("Matrix user ID", color = Neruppu.colors.textSecondary) },
+                                placeholder = { Text("@your-other-account:matrix.org") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Neruppu.colors.textPrimary,
+                                    unfocusedTextColor = Neruppu.colors.textPrimary,
+                                    cursorColor = Neruppu.colors.orange,
+                                    focusedBorderColor = Neruppu.colors.orange,
+                                    unfocusedBorderColor = Neruppu.colors.border,
+                                    unfocusedContainerColor = Neruppu.colors.surfaceElevated,
+                                    focusedContainerColor = Neruppu.colors.surfaceElevated
+                                )
+                            )
+                            OutlinedButton(
+                                onClick = matrixExtras.onInviteUser,
+                                enabled = !matrixExtras.inviting,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(if (matrixExtras.inviting) "Sending invite…" else "Send invite", fontWeight = FontWeight.SemiBold)
+                            }
+                            matrixExtras.inviteStatus?.let { status ->
+                                Text(status, color = Neruppu.colors.green, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text(
+                                text = "The other account accepts the invitation in Element to receive alerts in this room.",
+                                color = Neruppu.colors.textSecondary,
+                                style = MaterialTheme.typography.bodySmall,
+                                lineHeight = 16.sp
+                            )
+                        }
                     }
                     matrixExtras.error?.let { error ->
                         Text(error, color = Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
