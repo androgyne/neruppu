@@ -190,8 +190,9 @@ fun IntegrationConfigPopup(
                     IntegrationFieldInput(field)
                 }
 
-                if (integrationType == IntegrationType.MATRIX && matrixExtras != null && !matrixExtras.useTokenMode) {
-                    if (matrixExtras.userId.isNullOrBlank()) {
+                if (integrationType == IntegrationType.MATRIX && matrixExtras != null) {
+                    val hasToken = matrixExtras.accessToken.isNotBlank()
+                    if (!matrixExtras.useTokenMode && matrixExtras.userId.isNullOrBlank()) {
                         OutlinedButton(
                             onClick = matrixExtras.onLogin,
                             enabled = !matrixExtras.loginLoading,
@@ -200,14 +201,21 @@ fun IntegrationConfigPopup(
                         ) {
                             Text(if (matrixExtras.loginLoading) "Logging in…" else "Log in", fontWeight = FontWeight.SemiBold)
                         }
-                    } else {
+                        if (hasToken) {
+                            Text(
+                                text = "An access token is already saved. Use the Access token tab to keep it, or log in with another account.",
+                                color = Neruppu.colors.textSecondary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                    if (hasToken) {
                         Row(
                             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedButton(
                                 onClick = matrixExtras.onRefreshRooms,
-                                enabled = matrixExtras.accessToken.isNotBlank(),
                                 modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
@@ -223,7 +231,11 @@ fun IntegrationConfigPopup(
                                 Text("Log out", fontWeight = FontWeight.SemiBold)
                             }
                         }
-                        Text("Connected as ${matrixExtras.userId}", color = Neruppu.colors.green, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = if (!matrixExtras.userId.isNullOrBlank()) "Connected as ${matrixExtras.userId}" else "Access token saved",
+                            color = Neruppu.colors.green,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         OutlinedButton(
                             onClick = matrixExtras.onCreateRoom,
                             enabled = !matrixExtras.creatingRoom,
