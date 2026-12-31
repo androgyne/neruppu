@@ -44,6 +44,7 @@ data class MatrixUiState(
     val userId: String? = null,
     val rooms: List<MatrixRoom> = emptyList(),
     val loginLoading: Boolean = false,
+    val creatingRoom: Boolean = false,
     val loginError: String? = null,
     override val isSaved: Boolean = false,
     override val isLoading: Boolean = false,
@@ -106,6 +107,7 @@ class MatrixSettingsViewModel @Inject constructor(
                     it.copy(
                         accessToken = loggedIn.accessToken,
                         userId = loggedIn.userId,
+                        roomId = "",
                         password = "",
                         loginLoading = false,
                         loginError = null
@@ -139,6 +141,28 @@ class MatrixSettingsViewModel @Inject constructor(
 
     fun selectRoom(roomId: String) {
         _uiState.update { it.copy(roomId = roomId) }
+    }
+
+    fun createAlertsRoom() {
+        val state = _uiState.value
+        if (state.creatingRoom || state.accessToken.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(creatingRoom = true, loginError = null) }
+            matrixAuthRepository.createRoom(state.homeserverUrl, state.accessToken, "Neruppu alerts")
+                .onSuccess { room ->
+                    _uiState.update {
+                        it.copy(
+                            rooms = (it.rooms + room).distinctBy { r -> r.roomId },
+                            roomId = room.roomId,
+                            creatingRoom = false,
+                            loginError = null
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(creatingRoom = false, loginError = error.message ?: "Unable to create room") }
+                }
+        }
     }
 
     fun logout() {

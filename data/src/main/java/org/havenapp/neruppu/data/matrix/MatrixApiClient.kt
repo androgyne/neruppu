@@ -340,6 +340,28 @@ class MatrixApiClient @Inject constructor(
         }
     }.onFailure { if (BuildConfig.DEBUG) Log.e("MatrixApiClient", "Unable to list Matrix rooms", it) }
 
+    suspend fun createRoom(homeserverUrl: String, accessToken: String, name: String): Result<MatrixRoom> = runCatching {
+        val base = baseUrlOf(homeserverUrl)
+        val response = client.post("$base/_matrix/client/v3/createRoom") {
+            header("Authorization", "Bearer $accessToken")
+            header("Accept", "application/json")
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("name", JsonPrimitive(name))
+                put("preset", JsonPrimitive("private_chat"))
+                put("visibility", JsonPrimitive("private"))
+            })
+        }
+        val body = response.body<JsonObject>()
+        if (response.status.value !in 200..299) {
+            val detail = body["error"]?.jsonPrimitive?.contentOrNull ?: response.status.description
+            error("Unable to create Matrix room [${response.status.value}]: $detail")
+        }
+        val roomId = body["room_id"]?.jsonPrimitive?.contentOrNull
+            ?: error("Unable to create Matrix room: missing room_id")
+        MatrixRoom(roomId, name)
+    }.onFailure { if (BuildConfig.DEBUG) Log.e("MatrixApiClient", "Unable to create Matrix room", it) }
+
     suspend fun logout(homeserverUrl: String, accessToken: String): Result<Unit> = runCatching {
         val base = baseUrlOf(homeserverUrl)
         val response = client.post("$base/_matrix/client/v3/logout") {

@@ -69,6 +69,8 @@ data class MatrixPopupExtras(
     val selectedRoomId: String,
     val onUseTokenModeChange: (Boolean) -> Unit,
     val loginLoading: Boolean,
+    val creatingRoom: Boolean,
+    val onCreateRoom: () -> Unit,
     val userId: String?,
     val accessToken: String,
     val rooms: List<org.havenapp.neruppu.domain.model.MatrixRoom>,
@@ -184,29 +186,53 @@ fun IntegrationConfigPopup(
                 }
 
                 if (integrationType == IntegrationType.MATRIX && matrixExtras != null && !matrixExtras.useTokenMode) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    if (matrixExtras.userId.isNullOrBlank()) {
                         OutlinedButton(
                             onClick = matrixExtras.onLogin,
                             enabled = !matrixExtras.loginLoading,
-                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(if (matrixExtras.loginLoading) "Logging in…" else "Log in", fontWeight = FontWeight.SemiBold)
                         }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = matrixExtras.onRefreshRooms,
+                                enabled = matrixExtras.accessToken.isNotBlank(),
+                                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Refresh rooms", fontWeight = FontWeight.SemiBold)
+                            }
+                            OutlinedButton(
+                                onClick = matrixExtras.onLogout,
+                                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, Neruppu.colors.red),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Neruppu.colors.red)
+                            ) {
+                                Text("Log out", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        Text("Connected as ${matrixExtras.userId}", color = Neruppu.colors.green, style = MaterialTheme.typography.bodySmall)
                         OutlinedButton(
-                            onClick = matrixExtras.onRefreshRooms,
-                            enabled = matrixExtras.accessToken.isNotBlank(),
-                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
+                            onClick = matrixExtras.onCreateRoom,
+                            enabled = !matrixExtras.creatingRoom,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("Refresh rooms", fontWeight = FontWeight.SemiBold)
+                            Text(if (matrixExtras.creatingRoom) "Creating room…" else "Create private alerts room", fontWeight = FontWeight.SemiBold)
                         }
-                    }
-                    matrixExtras.userId?.takeIf { it.isNotBlank() }?.let { userId ->
-                        Text("Connected as $userId", color = Neruppu.colors.green, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = "No alerts room yet? Create one, or invite this account to your room in Element and tap Refresh rooms.",
+                            color = Neruppu.colors.textSecondary,
+                            style = MaterialTheme.typography.bodySmall,
+                            lineHeight = 16.sp
+                        )
                     }
                     matrixExtras.error?.let { error ->
                         Text(error, color = Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
@@ -236,11 +262,6 @@ fun IntegrationConfigPopup(
                                     }
                                 }
                             }
-                        }
-                    }
-                    if (matrixExtras.accessToken.isNotBlank()) {
-                        TextButton(onClick = matrixExtras.onLogout) {
-                            Text("Log out", color = Neruppu.colors.red)
                         }
                     }
                 }
