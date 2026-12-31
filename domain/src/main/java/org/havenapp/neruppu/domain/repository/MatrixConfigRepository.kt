@@ -21,6 +21,7 @@ interface MatrixConfigRepository {
     var homeserverUrl: String
     var roomId: String
     var accessToken: String
+    var userId: String
     val isComplete: Boolean
     fun clear()
 }

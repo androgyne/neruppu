@@ -64,8 +64,10 @@ class MatrixSettingsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         MatrixUiState(
             homeserverUrl = configRepository.homeserverUrl.ifBlank { "https://matrix.org" },
+            useTokenMode = configRepository.accessToken.isNotBlank() && configRepository.userId.isBlank(),
             roomId = configRepository.roomId,
             accessToken = configRepository.accessToken,
+            userId = configRepository.userId.takeIf { it.isNotBlank() },
             isSaved = configRepository.isComplete
         )
     )

@@ -62,6 +62,10 @@ class MatrixConfigStore @Inject constructor(
         get() = prefs.getString(KEY_TOKEN, "") ?: ""
         set(value) = prefs.edit().putString(KEY_TOKEN, value.trim()).apply()
 
+    override var userId: String
+        get() = prefs.getString(KEY_USER_ID, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_USER_ID, value.trim()).apply()
+
     override val isComplete: Boolean
         get() = homeserverUrl.isNotBlank() && roomId.isNotBlank() && accessToken.isNotBlank()
 
@@ -79,5 +83,6 @@ class MatrixConfigStore @Inject constructor(
         private const val KEY_HOMESERVER = "homeserver_url"
         private const val KEY_ROOM_ID = "room_id"
         private const val KEY_TOKEN = "access_token"
+        private const val KEY_USER_ID = "user_id"
     }
 }
