@@ -1018,13 +1018,18 @@ fun SettingsScreen(
                         .padding(12.dp)
                 ) {
                     Text(
-                        text = "Alert cooldown",
+                        text = "Notification interval",
                         color = Neruppu.colors.textPrimary,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "${cooldownLabel(alertCooldownSeconds)} between alerts, all sensors combined",
+                        text = "Only send notifications at configured interval",
+                        color = Neruppu.colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "${cooldownLabel(alertCooldownSeconds)} between notifications · all sensors combined",
                         color = Neruppu.colors.textSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -2121,7 +2126,7 @@ fun IntegrationSettingRow(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = errorText,
-                    color = NeruppuRed,
+                    color = Neruppu.colors.red,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
