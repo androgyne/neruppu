@@ -450,36 +450,38 @@ private fun MatrixConfigContent(
                 Text("Access token", fontWeight = FontWeight.SemiBold)
             }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { showServerEditor = !showServerEditor }
-                .padding(vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Server: $serverLabel",
-                color = Neruppu.colors.textSecondary,
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                text = if (showServerEditor) "Hide" else "Change",
-                color = Neruppu.colors.orange,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-        if (showServerEditor) {
-            IntegrationFieldInput(
-                IntegrationField(
-                    label = "Server URL",
-                    placeholder = "https://matrix.org",
-                    value = extras.homeserverUrl,
-                    onValueChange = extras.onHomeserverChange,
-                    clearOnFocus = extras.homeserverUrl == "https://matrix.org"
+        if (!hasToken) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showServerEditor = !showServerEditor }
+                    .padding(vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Server: $serverLabel",
+                    color = Neruppu.colors.textSecondary,
+                    style = MaterialTheme.typography.bodySmall
                 )
-            )
+                Text(
+                    text = if (showServerEditor) "Hide" else "Change",
+                    color = Neruppu.colors.orange,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            if (showServerEditor) {
+                IntegrationFieldInput(
+                    IntegrationField(
+                        label = "Server URL",
+                        placeholder = "https://matrix.org",
+                        value = extras.homeserverUrl,
+                        onValueChange = extras.onHomeserverChange,
+                        clearOnFocus = extras.homeserverUrl == "https://matrix.org"
+                    )
+                )
+            }
         }
         if (useTokenMode) {
             IntegrationFieldInput(
@@ -491,6 +493,16 @@ private fun MatrixConfigContent(
                     isPassword = true
                 )
             )
+            if (hasToken) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = extras.onLogout,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                    ) {
+                        Text("Log out", color = Neruppu.colors.red, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
         } else {
             IntegrationFieldInput(
                 IntegrationField(
@@ -549,10 +561,9 @@ private fun MatrixConfigContent(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "$serverLabel · ${if (showServerEditor) "Hide server" else "Change server"}",
+                            text = serverLabel,
                             color = Neruppu.colors.textSecondary,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.clickable { showServerEditor = !showServerEditor }
+                            style = MaterialTheme.typography.bodySmall
                         )
                     }
                     TextButton(
@@ -562,17 +573,6 @@ private fun MatrixConfigContent(
                         Text("Log out", color = Neruppu.colors.red, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                     }
                 }
-            }
-            if (showServerEditor) {
-                IntegrationFieldInput(
-                    IntegrationField(
-                        label = "Server URL",
-                        placeholder = "https://matrix.org",
-                        value = extras.homeserverUrl,
-                        onValueChange = extras.onHomeserverChange,
-                        clearOnFocus = extras.homeserverUrl == "https://matrix.org"
-                    )
-                )
             }
         }
 
