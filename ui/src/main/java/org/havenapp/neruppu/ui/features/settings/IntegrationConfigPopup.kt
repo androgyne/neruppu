@@ -70,6 +70,8 @@ data class MatrixPopupExtras(
     val onUseTokenModeChange: (Boolean) -> Unit,
     val loginLoading: Boolean,
     val creatingRoom: Boolean,
+    val roomsLoading: Boolean,
+    val roomsMessage: String?,
     val onCreateRoom: () -> Unit,
     val inviteUserId: String,
     val inviting: Boolean,
@@ -201,13 +203,6 @@ fun IntegrationConfigPopup(
                         ) {
                             Text(if (matrixExtras.loginLoading) "Logging in…" else "Log in", fontWeight = FontWeight.SemiBold)
                         }
-                        if (hasToken) {
-                            Text(
-                                text = "An access token is already saved. Use the Access token tab to keep it, or log in with another account.",
-                                color = Neruppu.colors.textSecondary,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
                     }
                     if (hasToken) {
                         Row(
@@ -216,10 +211,11 @@ fun IntegrationConfigPopup(
                         ) {
                             OutlinedButton(
                                 onClick = matrixExtras.onRefreshRooms,
+                                enabled = !matrixExtras.roomsLoading,
                                 modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("Refresh rooms", fontWeight = FontWeight.SemiBold)
+                                Text(if (matrixExtras.roomsLoading) "Refreshing…" else "Refresh rooms", fontWeight = FontWeight.SemiBold)
                             }
                             OutlinedButton(
                                 onClick = matrixExtras.onLogout,
@@ -236,6 +232,36 @@ fun IntegrationConfigPopup(
                             color = Neruppu.colors.green,
                             style = MaterialTheme.typography.bodySmall
                         )
+                        matrixExtras.roomsMessage?.let { message ->
+                            Text(message, color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (matrixExtras.rooms.isNotEmpty()) {
+                            Text("Choose a room · Room ID fills automatically", color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            matrixExtras.rooms.forEach { room ->
+                                val selected = matrixExtras.selectedRoomId == room.roomId
+                                Surface(
+                                    onClick = { matrixExtras.onSelectRoom(room.roomId) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (selected) Neruppu.colors.orange.copy(alpha = 0.12f) else Color.Transparent,
+                                    border = BorderStroke(1.dp, if (selected) Neruppu.colors.orange else Neruppu.colors.border),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        RadioButton(selected = selected, onClick = null)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column {
+                                            Text(room.displayName, color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.bodyMedium)
+                                            if (room.displayName != room.roomId) {
+                                                Text(room.roomId, color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         OutlinedButton(
                             onClick = matrixExtras.onCreateRoom,
                             enabled = !matrixExtras.creatingRoom,
@@ -296,33 +322,6 @@ fun IntegrationConfigPopup(
                     }
                     matrixExtras.error?.let { error ->
                         Text(error, color = Neruppu.colors.red, style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (matrixExtras.rooms.isNotEmpty()) {
-                        Text("Choose a room · Room ID fills automatically", color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                        matrixExtras.rooms.forEach { room ->
-                            val selected = matrixExtras.selectedRoomId == room.roomId
-                            Surface(
-                                onClick = { matrixExtras.onSelectRoom(room.roomId) },
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (selected) Neruppu.colors.orange.copy(alpha = 0.12f) else Color.Transparent,
-                                border = BorderStroke(1.dp, if (selected) Neruppu.colors.orange else Neruppu.colors.border),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    RadioButton(selected = selected, onClick = null)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Column {
-                                        Text(room.displayName, color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.bodyMedium)
-                                        if (room.displayName != room.roomId) {
-                                            Text(room.roomId, color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
 

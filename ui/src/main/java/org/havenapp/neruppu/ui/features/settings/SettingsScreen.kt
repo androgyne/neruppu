@@ -1515,6 +1515,8 @@ fun SettingsScreen(
             onUseTokenModeChange = matrixViewModel::onUseTokenModeChange,
             loginLoading = matrixUiState.loginLoading,
             creatingRoom = matrixUiState.creatingRoom,
+            roomsLoading = matrixUiState.roomsLoading,
+            roomsMessage = matrixUiState.roomsMessage,
             onCreateRoom = matrixViewModel::createAlertsRoom,
             inviteUserId = matrixUiState.inviteUserId,
             inviting = matrixUiState.inviting,

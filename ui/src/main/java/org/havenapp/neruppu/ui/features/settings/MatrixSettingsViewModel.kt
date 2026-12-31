@@ -45,6 +45,8 @@ data class MatrixUiState(
     val rooms: List<MatrixRoom> = emptyList(),
     val loginLoading: Boolean = false,
     val creatingRoom: Boolean = false,
+    val roomsLoading: Boolean = false,
+    val roomsMessage: String? = null,
     val inviteUserId: String = "",
     val inviting: Boolean = false,
     val inviteStatus: String? = null,
@@ -134,12 +136,20 @@ class MatrixSettingsViewModel @Inject constructor(
         val state = _uiState.value
         if (state.accessToken.isBlank()) return
         viewModelScope.launch {
+            _uiState.update { it.copy(roomsLoading = true, roomsMessage = null, loginError = null) }
             matrixAuthRepository.joinedRooms(state.homeserverUrl, state.accessToken)
                 .onSuccess { rooms ->
-                    _uiState.update { it.copy(rooms = rooms, loginError = null) }
+                    _uiState.update {
+                        it.copy(
+                            rooms = rooms,
+                            roomsLoading = false,
+                            roomsMessage = if (rooms.isEmpty()) "No rooms found" else "${rooms.size} room${if (rooms.size == 1) "" else "s"} found",
+                            loginError = null
+                        )
+                    }
                 }
                 .onFailure { error ->
-                    _uiState.update { it.copy(loginError = error.message ?: "Unable to list rooms") }
+                    _uiState.update { it.copy(roomsLoading = false, loginError = error.message ?: "Unable to list rooms") }
                 }
         }
     }
@@ -190,6 +200,7 @@ class MatrixSettingsViewModel @Inject constructor(
                             rooms = (it.rooms + room).distinctBy { r -> r.roomId },
                             roomId = room.roomId,
                             creatingRoom = false,
+                            roomsMessage = "Room created",
                             loginError = null
                         )
                     }
