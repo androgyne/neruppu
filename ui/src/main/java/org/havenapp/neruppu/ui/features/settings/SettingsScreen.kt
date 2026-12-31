@@ -432,7 +432,7 @@ fun SettingsScreen(
     val matrixFields = buildList {
         add(
             IntegrationField(
-                label = "Homeserver URL",
+                label = "Server URL",
                 placeholder = "https://matrix.org",
                 value = matrixUiState.homeserverUrl,
                 onValueChange = matrixViewModel::onHomeserverChange,
@@ -1510,7 +1510,7 @@ fun SettingsScreen(
         actions = matrixViewModel,
         fields = matrixFields,
         descriptionText = "Log in with your Matrix account or paste an access token. The password is only used to request a token and is not stored.",
-        warningText = "Not end-to-end encrypted: Neruppu sends Matrix messages as plain text to your homeserver. Use an unencrypted private room; encrypted rooms show 'unencrypted message' warnings in Element.",
+        warningText = "Not end-to-end encrypted: Neruppu sends Matrix messages as plain text to your Matrix server. Use an unencrypted private room; encrypted rooms show 'unencrypted message' warnings in Element.",
         matrixExtras = MatrixPopupExtras(
             useTokenMode = matrixUiState.useTokenMode,
             selectedRoomId = matrixUiState.roomId,
