@@ -144,6 +144,8 @@ class MatrixApiClient @Inject constructor(
             setBody(buildJsonObject {
                 put("body", JsonPrimitive(message))
                 put("msgtype", JsonPrimitive("m.text"))
+                put("format", JsonPrimitive("org.matrix.custom.html"))
+                put("formatted_body", JsonPrimitive(matrixHtml(message)))
             })
         }
         
@@ -182,6 +184,12 @@ class MatrixApiClient @Inject constructor(
     }.onFailure {
         if (BuildConfig.DEBUG) Log.e("MatrixApiClient", "Exception during uploadMedia", it)
     }
+
+    private fun matrixHtml(text: String): String = text
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\n", "<br>")
 
     // Send image event with mxc:// URI
     suspend fun sendImageEvent(
@@ -267,6 +275,8 @@ class MatrixApiClient @Inject constructor(
             setBody(buildJsonObject {
                 put("body", JsonPrimitive(caption))
                 put("msgtype", JsonPrimitive(msgType))
+                put("format", JsonPrimitive("org.matrix.custom.html"))
+                put("formatted_body", JsonPrimitive(matrixHtml(caption)))
                 put("url", JsonPrimitive(mxcUri))
                 put("info", buildJsonObject {
                     put("mimetype", JsonPrimitive(mimeType))
