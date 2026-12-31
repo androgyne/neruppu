@@ -1499,7 +1499,7 @@ fun SettingsScreen(
         actions = telegramViewModel,
         fields = telegramFields,
         descriptionText = "Provide Telegram bot credentials to receive real-time alerts. Use @BotFather to create a bot.",
-        warningText = "Not end-to-end encrypted: Telegram bot messages go through Telegram's servers and can be read there. Secret chats do not support bots."
+        warningText = "No end-to-end encryption: Telegram's servers can read bot messages and attachments; secret chats do not support bots."
     )
 
     IntegrationConfigPopup(
@@ -1510,7 +1510,7 @@ fun SettingsScreen(
         actions = matrixViewModel,
         fields = matrixFields,
         descriptionText = "Log in with your Matrix account or paste an access token. The password is only used to request a token and is not stored.",
-        warningText = "Not end-to-end encrypted: Neruppu sends Matrix messages as plain text to your Matrix server. Use an unencrypted private room; encrypted rooms show 'unencrypted message' warnings in Element.",
+        warningText = "No end-to-end encryption: the Matrix server administrator and anyone with access to the room can read alerts and attachments. Use an unencrypted private room for alerts; encrypted rooms show 'unencrypted message' warnings in Element.",
         matrixExtras = MatrixPopupExtras(
             useTokenMode = matrixUiState.useTokenMode,
             selectedRoomId = matrixUiState.roomId,
