@@ -429,60 +429,6 @@ fun SettingsScreen(
         )
     )
 
-    val matrixFields = buildList {
-        add(
-            IntegrationField(
-                label = "Server URL",
-                placeholder = "https://matrix.org",
-                value = matrixUiState.homeserverUrl,
-                onValueChange = matrixViewModel::onHomeserverChange,
-                clearOnFocus = matrixUiState.homeserverUrl == "https://matrix.org"
-            )
-        )
-        if (matrixUiState.useTokenMode) {
-            add(
-                IntegrationField(
-                    label = "Access Token",
-                    placeholder = "syt_...",
-                    value = matrixUiState.accessToken,
-                    onValueChange = matrixViewModel::onTokenChange,
-                    isPassword = true
-                )
-            )
-        } else if (matrixUiState.userId == null) {
-            add(
-                IntegrationField(
-                    label = "Username",
-                    placeholder = "@neruppu-bot:matrix.org",
-                    value = matrixUiState.username,
-                    onValueChange = matrixViewModel::onUsernameChange
-                )
-            )
-            add(
-                IntegrationField(
-                    label = "Password",
-                    placeholder = "Matrix password",
-                    value = matrixUiState.password,
-                    onValueChange = matrixViewModel::onPasswordChange,
-                    isPassword = true
-                )
-            )
-        }
-        add(
-            IntegrationField(
-                label = "Room ID",
-                placeholder = "!abc123:matrix.org",
-                value = matrixUiState.roomId,
-                onValueChange = matrixViewModel::onRoomIdChange,
-                helperText = if (matrixUiState.useTokenMode) {
-                    "Paste the room ID, or use the room list after connecting."
-                } else {
-                    "Filled automatically when you choose or create a room below, or you can paste it manually."
-                }
-            )
-        )
-    }
-
     val ntfyFields = listOf(
         IntegrationField(
             label = "Server URL",
@@ -1508,9 +1454,9 @@ fun SettingsScreen(
         onDismiss = { showMatrixConfig = false },
         uiState = matrixUiState,
         actions = matrixViewModel,
-        fields = matrixFields,
+        fields = emptyList(),
         descriptionText = "Log in with your Matrix account or paste an access token. The password is only used to request a token and is not stored.",
-        warningText = "No end-to-end encryption: the Matrix server administrator and anyone in the room can read alerts and attachments. Use an unencrypted private room for alerts; encrypted rooms show 'unencrypted message' warnings in Element.",
+        warningText = "Neruppu uses an unencrypted private room. Matrix server administrators can read alerts and attachments.",
         matrixExtras = MatrixPopupExtras(
             useTokenMode = matrixUiState.useTokenMode,
             selectedRoomId = matrixUiState.roomId,
@@ -1527,6 +1473,14 @@ fun SettingsScreen(
             onInviteUser = matrixViewModel::inviteUser,
             userId = matrixUiState.userId,
             accessToken = matrixUiState.accessToken,
+            onTokenChange = matrixViewModel::onTokenChange,
+            homeserverUrl = matrixUiState.homeserverUrl,
+            username = matrixUiState.username,
+            password = matrixUiState.password,
+            onHomeserverChange = matrixViewModel::onHomeserverChange,
+            onUsernameChange = matrixViewModel::onUsernameChange,
+            onPasswordChange = matrixViewModel::onPasswordChange,
+            onRoomIdChange = matrixViewModel::onRoomIdChange,
             rooms = matrixUiState.rooms,
             error = matrixUiState.loginError,
             onLogin = matrixViewModel::login,
