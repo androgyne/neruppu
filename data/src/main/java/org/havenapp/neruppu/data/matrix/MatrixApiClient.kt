@@ -144,6 +144,8 @@ class MatrixApiClient @Inject constructor(
             setBody(buildJsonObject {
                 put("body", JsonPrimitive(message))
                 put("msgtype", JsonPrimitive("m.text"))
+                put("format", JsonPrimitive("org.matrix.custom.html"))
+                put("formatted_body", JsonPrimitive(matrixHtml(message)))
             })
         }
         
@@ -182,6 +184,12 @@ class MatrixApiClient @Inject constructor(
     }.onFailure {
         if (BuildConfig.DEBUG) Log.e("MatrixApiClient", "Exception during uploadMedia", it)
     }
+
+    private fun matrixHtml(text: String): String = text
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\n", "<br>")
 
     // Send image event with mxc:// URI
     suspend fun sendImageEvent(
@@ -267,6 +275,8 @@ class MatrixApiClient @Inject constructor(
             setBody(buildJsonObject {
                 put("body", JsonPrimitive(caption))
                 put("msgtype", JsonPrimitive(msgType))
+                put("format", JsonPrimitive("org.matrix.custom.html"))
+                put("formatted_body", JsonPrimitive(matrixHtml(caption)))
                 put("url", JsonPrimitive(mxcUri))
                 put("info", buildJsonObject {
                     put("mimetype", JsonPrimitive(mimeType))
@@ -339,6 +349,44 @@ class MatrixApiClient @Inject constructor(
             MatrixRoom(roomId, name ?: roomId)
         }
     }.onFailure { if (BuildConfig.DEBUG) Log.e("MatrixApiClient", "Unable to list Matrix rooms", it) }
+
+    suspend fun inviteUser(homeserverUrl: String, accessToken: String, roomId: String, userId: String): Result<Unit> = runCatching {
+        val base = baseUrlOf(homeserverUrl)
+        val encodedRoomId = encodeMatrixIdForPath(roomId)
+        val response = client.post("$base/_matrix/client/v3/rooms/$encodedRoomId/invite") {
+            header("Authorization", "Bearer $accessToken")
+            header("Accept", "application/json")
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("user_id", JsonPrimitive(userId.trim())) })
+        }
+        if (response.status.value !in 200..299) {
+            val body = runCatching { response.body<JsonObject>() }.getOrNull()
+            val detail = body?.get("error")?.jsonPrimitive?.contentOrNull ?: response.status.description
+            error("Unable to invite Matrix user [${response.status.value}]: $detail")
+        }
+    }
+
+    suspend fun createRoom(homeserverUrl: String, accessToken: String, name: String): Result<MatrixRoom> = runCatching {
+        val base = baseUrlOf(homeserverUrl)
+        val response = client.post("$base/_matrix/client/v3/createRoom") {
+            header("Authorization", "Bearer $accessToken")
+            header("Accept", "application/json")
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("name", JsonPrimitive(name))
+                put("preset", JsonPrimitive("private_chat"))
+                put("visibility", JsonPrimitive("private"))
+            })
+        }
+        val body = response.body<JsonObject>()
+        if (response.status.value !in 200..299) {
+            val detail = body["error"]?.jsonPrimitive?.contentOrNull ?: response.status.description
+            error("Unable to create Matrix room [${response.status.value}]: $detail")
+        }
+        val roomId = body["room_id"]?.jsonPrimitive?.contentOrNull
+            ?: error("Unable to create Matrix room: missing room_id")
+        MatrixRoom(roomId, name)
+    }.onFailure { if (BuildConfig.DEBUG) Log.e("MatrixApiClient", "Unable to create Matrix room", it) }
 
     suspend fun logout(homeserverUrl: String, accessToken: String): Result<Unit> = runCatching {
         val base = baseUrlOf(homeserverUrl)

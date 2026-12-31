@@ -44,6 +44,12 @@ data class MatrixUiState(
     val userId: String? = null,
     val rooms: List<MatrixRoom> = emptyList(),
     val loginLoading: Boolean = false,
+    val creatingRoom: Boolean = false,
+    val roomsLoading: Boolean = false,
+    val roomsMessage: String? = null,
+    val inviteUserId: String = "",
+    val inviting: Boolean = false,
+    val inviteStatus: String? = null,
     val loginError: String? = null,
     override val isSaved: Boolean = false,
     override val isLoading: Boolean = false,
@@ -60,8 +66,10 @@ class MatrixSettingsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         MatrixUiState(
             homeserverUrl = configRepository.homeserverUrl.ifBlank { "https://matrix.org" },
+            useTokenMode = configRepository.accessToken.isNotBlank() && configRepository.userId.isBlank(),
             roomId = configRepository.roomId,
             accessToken = configRepository.accessToken,
+            userId = configRepository.userId.takeIf { it.isNotBlank() },
             isSaved = configRepository.isComplete
         )
     )
@@ -106,6 +114,7 @@ class MatrixSettingsViewModel @Inject constructor(
                     it.copy(
                         accessToken = loggedIn.accessToken,
                         userId = loggedIn.userId,
+                        roomId = "",
                         password = "",
                         loginLoading = false,
                         loginError = null
@@ -127,18 +136,79 @@ class MatrixSettingsViewModel @Inject constructor(
         val state = _uiState.value
         if (state.accessToken.isBlank()) return
         viewModelScope.launch {
+            _uiState.update { it.copy(roomsLoading = true, roomsMessage = null, loginError = null) }
             matrixAuthRepository.joinedRooms(state.homeserverUrl, state.accessToken)
                 .onSuccess { rooms ->
-                    _uiState.update { it.copy(rooms = rooms, loginError = null) }
+                    _uiState.update {
+                        it.copy(
+                            rooms = rooms,
+                            roomsLoading = false,
+                            roomsMessage = if (rooms.isEmpty()) "No rooms found" else "${rooms.size} room${if (rooms.size == 1) "" else "s"} found",
+                            loginError = null
+                        )
+                    }
                 }
                 .onFailure { error ->
-                    _uiState.update { it.copy(loginError = error.message ?: "Unable to list rooms") }
+                    _uiState.update { it.copy(roomsLoading = false, loginError = error.message ?: "Unable to list rooms") }
                 }
         }
     }
 
     fun selectRoom(roomId: String) {
-        _uiState.update { it.copy(roomId = roomId) }
+        _uiState.update { it.copy(roomId = roomId, inviteStatus = null) }
+    }
+
+    fun onInviteUserChange(value: String) {
+        _uiState.update { it.copy(inviteUserId = value, inviteStatus = null, loginError = null) }
+    }
+
+    fun inviteUser() {
+        val state = _uiState.value
+        val userId = state.inviteUserId.trim()
+        if (state.inviting) return
+        if (state.roomId.isBlank()) {
+            _uiState.update { it.copy(loginError = "Choose or create a room first") }
+            return
+        }
+        if (!userId.startsWith("@") || !userId.contains(":")) {
+            _uiState.update { it.copy(loginError = "Enter a full Matrix user ID like @name:matrix.org") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(inviting = true, loginError = null, inviteStatus = null) }
+            matrixAuthRepository.inviteUser(state.homeserverUrl, state.accessToken, state.roomId, userId)
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(inviting = false, inviteUserId = "", inviteStatus = "Invitation sent to $userId")
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(inviting = false, loginError = error.message ?: "Unable to invite user") }
+                }
+        }
+    }
+
+    fun createAlertsRoom() {
+        val state = _uiState.value
+        if (state.creatingRoom || state.accessToken.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(creatingRoom = true, loginError = null) }
+            matrixAuthRepository.createRoom(state.homeserverUrl, state.accessToken, "Neruppu alerts")
+                .onSuccess { room ->
+                    _uiState.update {
+                        it.copy(
+                            rooms = (it.rooms + room).distinctBy { r -> r.roomId },
+                            roomId = room.roomId,
+                            creatingRoom = false,
+                            roomsMessage = "Room created",
+                            loginError = null
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(creatingRoom = false, loginError = error.message ?: "Unable to create room") }
+                }
+        }
     }
 
     fun logout() {
