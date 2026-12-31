@@ -70,12 +70,14 @@ private class TestMatrixConfigRepository : MatrixConfigRepository {
     override var homeserverUrl: String = ""
     override var roomId: String = ""
     override var accessToken: String = ""
+    override var userId: String = ""
     override val isComplete: Boolean
         get() = homeserverUrl.isNotBlank() && roomId.isNotBlank() && accessToken.isNotBlank()
     override fun clear() {
         homeserverUrl = ""
         roomId = ""
         accessToken = ""
+        userId = ""
     }
 }
 
@@ -85,3 +87,4 @@ private class FakeMatrixAlertTransport : AlertTransport {
     override suspend fun send(payload: AlertPayload): Result<Unit> = Result.success(Unit)
     override suspend fun testConnection(): Result<Unit> = Result.success(Unit)
 }
+

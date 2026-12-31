@@ -27,10 +27,10 @@ import io.mockk.coEvery
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.havenapp.neruppu.domain.model.AlertTarget
+import org.havenapp.neruppu.domain.repository.MatrixAuthRepository
 import org.havenapp.neruppu.domain.repository.AlertTargetRepository
 import org.havenapp.neruppu.domain.repository.AuthProtectionRepository
 import org.havenapp.neruppu.domain.repository.DeletePasswordRepository
-import org.havenapp.neruppu.domain.repository.MatrixAuthRepository
 import org.havenapp.neruppu.domain.repository.MatrixConfigRepository
 import org.havenapp.neruppu.domain.repository.NtfyConfigRepository
 import org.havenapp.neruppu.domain.repository.SensorRepository
@@ -215,6 +215,7 @@ private class FakeMatrixConfigRepository : MatrixConfigRepository {
     override var homeserverUrl: String = ""
     override var roomId: String = ""
     override var accessToken: String = ""
+    override var userId: String = ""
     override val isComplete: Boolean = false
     override fun clear() {}
 }
@@ -248,6 +249,7 @@ private class FakeDeletePasswordRepository : DeletePasswordRepository {
     override fun clearPassword() {}
     override fun removePassword(oldPassword: String): Boolean = true
 }
+
 
 private class SettingsFakeAuthProtectionRepository : AuthProtectionRepository {
     override var protectClearing: Boolean = true
