@@ -52,7 +52,9 @@ jobs:
             fi
             echo "::group::Merging PR #$number ($branch)"
             git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"
-            git merge --no-ff --no-edit "origin/$branch"
+            # integration/all-prs carries the curated merged state; keep it on conflicts
+            # when an older open PR branch was already integrated or superseded.
+            git merge --no-ff --no-edit -X ours "origin/$branch"
             echo "::endgroup::"
           done <<< "$prs"
 
