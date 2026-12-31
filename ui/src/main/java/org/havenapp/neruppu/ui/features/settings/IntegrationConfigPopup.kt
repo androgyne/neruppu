@@ -66,6 +66,7 @@ data class IntegrationField(
 
 data class MatrixPopupExtras(
     val useTokenMode: Boolean,
+    val selectedRoomId: String,
     val onUseTokenModeChange: (Boolean) -> Unit,
     val loginLoading: Boolean,
     val userId: String?,
@@ -138,13 +139,13 @@ fun IntegrationConfigPopup(
             ) {
                 if (integrationType == IntegrationType.MATRIX && matrixExtras != null) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         val loginSelected = !matrixExtras.useTokenMode
                         OutlinedButton(
                             onClick = { matrixExtras.onUseTokenModeChange(false) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, if (loginSelected) Neruppu.colors.orange else Neruppu.colors.border),
                             colors = ButtonDefaults.outlinedButtonColors(
@@ -156,7 +157,7 @@ fun IntegrationConfigPopup(
                         }
                         OutlinedButton(
                             onClick = { matrixExtras.onUseTokenModeChange(true) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, if (matrixExtras.useTokenMode) Neruppu.colors.orange else Neruppu.colors.border),
                             colors = ButtonDefaults.outlinedButtonColors(
@@ -169,19 +170,28 @@ fun IntegrationConfigPopup(
                     }
                 }
 
+                if (integrationType == IntegrationType.MATRIX && matrixExtras != null) {
+                    Text(
+                        text = "You can use your existing Matrix account. A dedicated account for Neruppu is optional but recommended to keep alerts separate.",
+                        color = Neruppu.colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        lineHeight = 16.sp
+                    )
+                }
+
                 fields.forEach { field ->
                     IntegrationFieldInput(field)
                 }
 
                 if (integrationType == IntegrationType.MATRIX && matrixExtras != null && !matrixExtras.useTokenMode) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedButton(
                             onClick = matrixExtras.onLogin,
                             enabled = !matrixExtras.loginLoading,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(if (matrixExtras.loginLoading) "Logging in…" else "Log in", fontWeight = FontWeight.SemiBold)
@@ -189,7 +199,7 @@ fun IntegrationConfigPopup(
                         OutlinedButton(
                             onClick = matrixExtras.onRefreshRooms,
                             enabled = matrixExtras.accessToken.isNotBlank(),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text("Refresh rooms", fontWeight = FontWeight.SemiBold)
@@ -204,8 +214,27 @@ fun IntegrationConfigPopup(
                     if (matrixExtras.rooms.isNotEmpty()) {
                         Text("Choose a room", color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                         matrixExtras.rooms.forEach { room ->
-                            TextButton(onClick = { matrixExtras.onSelectRoom(room.roomId) }) {
-                                Text(room.displayName, color = Neruppu.colors.orange)
+                            val selected = matrixExtras.selectedRoomId == room.roomId
+                            Surface(
+                                onClick = { matrixExtras.onSelectRoom(room.roomId) },
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (selected) Neruppu.colors.orange.copy(alpha = 0.12f) else Color.Transparent,
+                                border = BorderStroke(1.dp, if (selected) Neruppu.colors.orange else Neruppu.colors.border),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(selected = selected, onClick = null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column {
+                                        Text(room.displayName, color = Neruppu.colors.textPrimary, style = MaterialTheme.typography.bodyMedium)
+                                        if (room.displayName != room.roomId) {
+                                            Text(room.roomId, color = Neruppu.colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

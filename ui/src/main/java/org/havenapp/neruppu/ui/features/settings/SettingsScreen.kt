@@ -449,7 +449,7 @@ fun SettingsScreen(
                     isPassword = true
                 )
             )
-        } else {
+        } else if (matrixUiState.userId == null) {
             add(
                 IntegrationField(
                     label = "Username",
@@ -1506,6 +1506,7 @@ fun SettingsScreen(
         descriptionText = "Log in with your Matrix account or paste an access token. The password is only used to request a token and is not stored.",
         matrixExtras = MatrixPopupExtras(
             useTokenMode = matrixUiState.useTokenMode,
+            selectedRoomId = matrixUiState.roomId,
             onUseTokenModeChange = matrixViewModel::onUseTokenModeChange,
             loginLoading = matrixUiState.loginLoading,
             userId = matrixUiState.userId,
